@@ -1,5 +1,0 @@
-color = "purple"
-route = "/analyze-url"
-route_auth = "public"
-links = ["Show Results"]
-apps = [{ name = "urlscan", type = "urlscan" }, { name = "virustotal", type = "virustotal" }]
