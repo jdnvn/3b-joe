@@ -1,11 +1,11 @@
 const raw = await Bun.stdin.text();
 
-// Parse the form body from the HTTP request
-const lines = raw.split("\r\n");
-const bodyIndex = lines.indexOf("");
-const body = lines.slice(bodyIndex + 1).join("\r\n");
+// Parse the form body from the HTTP request (handle both \r\n and \n)
+const bodyDelimiter = raw.includes("\r\n\r\n") ? "\r\n\r\n" : "\n\n";
+const bodyStart = raw.indexOf(bodyDelimiter);
+const body = bodyStart >= 0 ? raw.slice(bodyStart + bodyDelimiter.length) : raw;
 
-const params = new URLSearchParams(body);
+const params = new URLSearchParams(body.trim());
 const username = params.get("username") ?? "";
 const password = params.get("password") ?? "";
 
@@ -14,10 +14,7 @@ const loginPagePath = process.env.CONTINUATION_PATHS
   : "/login";
 
 if (username === "joe" && password === "joemama") {
-  console.log(`HTTP/1.1 200 OK
-Content-Type: text/html
-
-<!DOCTYPE html>
+  const html = `<!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8" />
@@ -46,11 +43,10 @@ Content-Type: text/html
     <p>You have successfully logged in.</p>
   </div>
 </body>
-</html>`);
+</html>`;
+  process.stdout.write(`HTTP/1.1 200 OK\r\nContent-Type: text/html\r\n\r\n${html}`);
 } else {
   // Redirect back to the login page with an error
-  console.log(`HTTP/1.1 302 Found
-Location: ${loginPagePath}?error=1
-
-`);
+  const separator = loginPagePath.includes("?") ? "&" : "?";
+  process.stdout.write(`HTTP/1.1 302 Found\r\nLocation: ${loginPagePath}${separator}error=1\r\n\r\n`);
 }
