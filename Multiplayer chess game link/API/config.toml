@@ -1,0 +1,5 @@
+color = "teal"
+route = "/chess/api"
+route_auth = "public"
+output = true
+timeout = 10

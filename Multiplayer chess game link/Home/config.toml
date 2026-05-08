@@ -1,0 +1,4 @@
+color = "sky"
+route = "/chess"
+route_auth = "public"
+output = true

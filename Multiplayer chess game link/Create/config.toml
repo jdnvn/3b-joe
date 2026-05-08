@@ -1,0 +1,5 @@
+color = "green"
+route = "/chess/create"
+route_auth = "public"
+output = true
+timeout = 10
