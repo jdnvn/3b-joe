@@ -1,5 +1,5 @@
 color = "teal"
-route = "/chess/api"
+route = "/games/api"
 route_auth = "public"
 output = true
 timeout = 10

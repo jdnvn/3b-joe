@@ -1,4 +1,4 @@
 color = "purple"
-route = "/chess/play"
+route = "/games/play"
 route_auth = "public"
 output = true

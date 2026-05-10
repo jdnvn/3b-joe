@@ -1,5 +1,5 @@
 color = "green"
-route = "/chess/create"
+route = "/games/create"
 route_auth = "public"
 output = true
 timeout = 10
