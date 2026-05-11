@@ -12,6 +12,15 @@ export default function Connect4({ gameId, initialData }: { gameId: string; init
   const claimingRef = useRef(false);
   const pendingMoveRef = useRef(false);
 
+  const updateStatus = useCallback((data: any) => {
+    if (data.status === "win") {
+      const iWon = (data.players?.r === playerId && data.winner === "r") || (data.players?.y === playerId && data.winner === "y");
+      setStatus(iWon ? "You win!" : "Opponent wins!");
+    } else if (data.status === "draw") {
+      setStatus("Draw!");
+    }
+  }, [playerId]);
+
   const fetchGame = useCallback(async () => {
     if (pendingMoveRef.current) return;
     const data = await fetchJson(getApiUrl({ game: gameId }));
@@ -19,13 +28,8 @@ export default function Connect4({ gameId, initialData }: { gameId: string; init
     setGameData(data);
     if (data.players?.r === playerId) setPlayerColor("r");
     else if (data.players?.y === playerId) setPlayerColor("y");
-    if (data.status === "win") {
-      const iWon = (data.players?.r === playerId && data.winner === "r") || (data.players?.y === playerId && data.winner === "y");
-      setStatus(iWon ? "You win!" : "Opponent wins!");
-    } else if (data.status === "draw") {
-      setStatus("Draw!");
-    }
-  }, [gameId, playerId]);
+    updateStatus(data);
+  }, [gameId, playerId, updateStatus]);
 
   useEffect(() => {
     fetchGame();
@@ -74,15 +78,22 @@ export default function Connect4({ gameId, initialData }: { gameId: string; init
 
     pendingMoveRef.current = true;
     try {
-      await fetchJson(getApiUrl({ game: gameId }), {
+      const result = await fetchJson(getApiUrl({ game: gameId }), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ col, playerId }),
       });
+      if (result) {
+        setGameData(result);
+        updateStatus(result);
+      } else {
+        // Move failed — revert by fetching server state
+        const fresh = await fetchJson(getApiUrl({ game: gameId }));
+        if (fresh) setGameData(fresh);
+      }
     } finally {
       pendingMoveRef.current = false;
     }
-    fetchGame();
   };
 
   if (!gameData) return <div className="min-h-screen bg-background flex items-center justify-center"><p className="text-muted-foreground">Loading...</p></div>;
