@@ -1,4 +1,5 @@
 FROM 3b/base
+RUN true
 
 RUN \
   --mount=type=cache,target=bun \
