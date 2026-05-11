@@ -7,9 +7,12 @@ const url = new URL(pathAndQuery, "http://localhost");
 const gameId = url.searchParams.get("game");
 const action = url.searchParams.get("action");
 
+const PHRASES: Record<number,string> = { 200:"OK", 204:"No Content", 400:"Bad Request", 404:"Not Found", 409:"Conflict", 500:"Internal Server Error" };
+
 function respond(status: number, body: any) {
   const json = JSON.stringify(body);
-  process.stdout.write(`HTTP/1.1 ${status} OK\r\nContent-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET,POST,OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type\r\nContent-Length: ${Buffer.byteLength(json)}\r\n\r\n${json}`);
+  process.stdout.write(`HTTP/1.1 ${status} ${PHRASES[status] || "OK"}
+Content-Type: application/json\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET,POST,OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type\r\nContent-Length: ${Buffer.byteLength(json)}\r\n\r\n${json}`);
 }
 
 if (method === "OPTIONS") {
@@ -26,7 +29,10 @@ if (!existsSync(path)) { respond(404, { error: "game not found" }); process.exit
 let game: any;
 try {
   game = JSON.parse(readFileSync(path, "utf-8"));
-} catch (e) {
+} catch (e: any) {
+  const raw = readFileSync(path, "utf-8");
+  console.error(`Failed to parse ${path}: ${e.message}
+Content: ${raw.slice(0, 200)}`);
   respond(500, { error: "corrupted game data" });
   process.exit(0);
 }
