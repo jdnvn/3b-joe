@@ -2,9 +2,9 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { Button, Input } from "./shadcn";
 import { getPlayerId, getApiUrl, fetchJson } from "./utils";
 
-export default function WordHunt({ gameId }: { gameId: string }) {
+export default function WordHunt({ gameId, initialData }: { gameId: string; initialData: any }) {
   const playerId = getPlayerId();
-  const [gameData, setGameData] = useState<any>(null);
+  const [gameData, setGameData] = useState<any>(initialData);
   const [word, setWord] = useState("");
   const [myWords, setMyWords] = useState<string[]>([]);
   const [error, setError] = useState("");

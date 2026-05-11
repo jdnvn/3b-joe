@@ -18,22 +18,34 @@ const PIECES: Record<string, { char: string; className: string }> = {
   bk: { char: "♚", className: "text-gray-900 drop-shadow-[0_1px_1px_rgba(255,255,255,0.3)]" },
 };
 
-export default function ChessGame({ gameId }: { gameId: string }) {
+export default function ChessGame({ gameId, initialData }: { gameId: string; initialData: any }) {
   const playerId = getPlayerId();
-  const [game, setGame] = useState<Chess>(new Chess());
+  const [game, setGame] = useState<Chess>(new Chess(initialData?.fen || undefined));
   const [selected, setSelected] = useState<Square | null>(null);
   const [validMoves, setValidMoves] = useState<Square[]>([]);
-  const [playerColor, setPlayerColor] = useState<"w" | "b" | null>(null);
-  const [status, setStatus] = useState<string>("");
+  const [playerColor, setPlayerColor] = useState<"w" | "b" | null>(() => {
+    if (initialData?.players?.w === playerId) return "w";
+    if (initialData?.players?.b === playerId) return "b";
+    return null;
+  });
+  const [status, setStatus] = useState<string>(() => {
+    if (initialData?.status && initialData.status !== "active") {
+      return initialData.status === "checkmate" ? `Checkmate! ${initialData.winner === "w" ? "White" : "Black"} wins!` : initialData.status;
+    }
+    return "";
+  });
   const [copied, setCopied] = useState(false);
-  const [gameData, setGameData] = useState<any>(null);
+  const [gameData, setGameData] = useState<any>(initialData);
   const pollRef = useRef<number>();
   const claimingRef = useRef(false);
+  // Track our last submitted FEN to prevent poll from reverting optimistic update
+  const pendingFenRef = useRef<string | null>(null);
 
-  const fetchGame = useCallback(async () => {
-    const data = await fetchJson(getApiUrl({ game: gameId }));
-   if (!data) return;
-    
+  const applyServerData = useCallback((data: any) => {
+    // If we have a pending move and server hasn't caught up, skip
+    if (pendingFenRef.current && data.fen !== pendingFenRef.current) return;
+    pendingFenRef.current = null;
+
     setGameData(data);
     setGame(new Chess(data.fen));
     if (data.players) {
@@ -43,11 +55,16 @@ export default function ChessGame({ gameId }: { gameId: string }) {
     if (data.status !== "active") {
       setStatus(data.status === "checkmate" ? `Checkmate! ${data.winner === "w" ? "White" : "Black"} wins!` : data.status);
     }
-  }, [gameId, playerId]);
+  }, [playerId]);
+
+  const fetchGame = useCallback(async () => {
+    const data = await fetchJson(getApiUrl({ game: gameId }));
+    if (data) applyServerData(data);
+  }, [gameId, applyServerData]);
 
   useEffect(() => {
-    fetchGame();
-    pollRef.current = window.setInterval(fetchGame, 2000);
+    // Only start polling — skip initial fetch since we have initialData
+    pollRef.current = window.setInterval(fetchGame, 2500);
     return () => clearInterval(pollRef.current);
   }, [fetchGame]);
 
@@ -59,15 +76,22 @@ export default function ChessGame({ gameId }: { gameId: string }) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ color, playerId }),
     });
-    if (res.ok) { setPlayerColor(color); fetchGame(); }
-    else {
+    if (res.ok) {
+      setPlayerColor(color);
+      const data = await res.json();
+      applyServerData(data);
+    } else {
       const other = color === "w" ? "b" : "w";
       const res2 = await fetch(getApiUrl({ game: gameId, action: "claim" }), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ color: other, playerId }),
       });
-      if (res2.ok) { setPlayerColor(other); fetchGame(); }
+      if (res2.ok) {
+        setPlayerColor(other);
+        const data = await res2.json();
+        applyServerData(data);
+      }
     }
     claimingRef.current = false;
   };
@@ -86,22 +110,34 @@ export default function ChessGame({ gameId }: { gameId: string }) {
       const move = gameCopy.move({ from: selected, to: sq, promotion: "q" });
       if (move) {
         const newFen = gameCopy.fen();
+        // Optimistic update — lock polling until server confirms
+        pendingFenRef.current = newFen;
+        setGame(new Chess(newFen));
+        setSelected(null);
+        setValidMoves([]);
+
         let gameOver: string | undefined, winner: string | undefined;
         if (gameCopy.isCheckmate()) { gameOver = "checkmate"; winner = playerColor; }
         else if (gameCopy.isDraw()) { gameOver = "draw"; }
         else if (gameCopy.isStalemate()) { gameOver = "stalemate"; }
-        await fetch(getApiUrl({ game: gameId }), {
+
+        const res = await fetch(getApiUrl({ game: gameId }), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ from: selected, to: sq, fen: newFen, gameOver, winner }),
         });
-        setGame(new Chess(newFen));
+        if (res.ok) {
+          const data = await res.json();
+          pendingFenRef.current = null;
+          applyServerData(data);
+        }
+
         if (gameOver) setStatus(gameOver === "checkmate" ? "Checkmate! You win!" : gameOver);
       } else {
         const moves = game.moves({ square: sq, verbose: true });
         if (moves.length > 0) { setSelected(sq); setValidMoves(moves.map(m => m.to as Square)); return; }
+        setSelected(null); setValidMoves([]);
       }
-      setSelected(null); setValidMoves([]);
     } else {
       const moves = game.moves({ square: sq, verbose: true });
       if (moves.length > 0) { setSelected(sq); setValidMoves(moves.map(m => m.to as Square)); }

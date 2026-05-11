@@ -2,9 +2,9 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { Button } from "./shadcn";
 import { getPlayerId, getApiUrl, fetchJson } from "./utils";
 
-export default function Connect4({ gameId }: { gameId: string }) {
+export default function Connect4({ gameId, initialData }: { gameId: string; initialData: any }) {
   const playerId = getPlayerId();
-  const [gameData, setGameData] = useState<any>(null);
+  const [gameData, setGameData] = useState<any>(initialData);
   const [playerColor, setPlayerColor] = useState<"r" | "y" | null>(null);
   const [status, setStatus] = useState("");
   const [copied, setCopied] = useState(false);

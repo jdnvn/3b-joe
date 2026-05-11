@@ -10,9 +10,9 @@ const SHIPS = [
   { name: "Destroyer", size: 2 },
 ];
 
-export default function Battleship({ gameId }: { gameId: string }) {
+export default function Battleship({ gameId, initialData }: { gameId: string; initialData: any }) {
   const playerId = getPlayerId();
-  const [gameData, setGameData] = useState<any>(null);
+  const [gameData, setGameData] = useState<any>(initialData);
   const [phase, setPhase] = useState<"setup" | "play" | "done">("setup");
   const [placedShips, setPlacedShips] = useState<{ cells: number[][] }[]>([]);
   const [currentShip, setCurrentShip] = useState(0);

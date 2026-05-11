@@ -19,10 +19,5 @@ RUN \
   if [ -f package.json ]; then ./bun install; fi
 
 COPY . .
-RUN \
-  --mount=type=cache,target=bundle.js \
-  --mount=type=cache,target=output.css \
-  ./bun build ./mount.tsx --minify --target=browser --define 'process.env.NODE_ENV="production"' --outfile ./bundle.js && \
-  ./tailwindcss -i ./globals.css -o ./output.css --minify
 
-CMD ./bun ./render.ts
+CMD sh -c './bun build ./mount.tsx --minify --target=browser --define "process.env.NODE_ENV=\"production\"" --outfile ./bundle.js >&2 && ./tailwindcss -i ./globals.css -o ./output.css --minify >&2 && ./bun ./render.ts'
