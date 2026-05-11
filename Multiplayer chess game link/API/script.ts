@@ -23,7 +23,13 @@ mkdirSync("/storage/chess-games", { recursive: true });
 const path = `/storage/chess-games/${gameId}.json`;
 if (!existsSync(path)) { respond(404, { error: "game not found" }); process.exit(0); }
 
-const game = JSON.parse(readFileSync(path, "utf-8"));
+let game: any;
+try {
+  game = JSON.parse(readFileSync(path, "utf-8"));
+} catch (e) {
+  respond(500, { error: "corrupted game data" });
+  process.exit(0);
+}
 
 // For GET, hide other player's words if they haven't both finished (anagrams only)
 if (method === "GET") {
