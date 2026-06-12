@@ -1,0 +1,5 @@
+color = "teal"
+output = true
+route = "/clm-docs"
+route_type = "api"
+timeout = 60

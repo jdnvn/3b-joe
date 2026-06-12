@@ -1,0 +1,7 @@
+color = "purple"
+output = true
+route = "/clm-agent"
+route_auth = "space"
+route_type = "api"
+apps = [{ name = "anthropic-anthropic", type = "anthropic" }]
+timeout = 180
