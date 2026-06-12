@@ -1,5 +1,6 @@
 color = "teal"
 output = true
 route = "/clm-docs"
+route_auth = "public"
 route_type = "api"
 timeout = 60
