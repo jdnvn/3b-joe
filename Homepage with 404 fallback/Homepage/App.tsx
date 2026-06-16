@@ -80,11 +80,8 @@ function Home() {
 
         <tr>
           <td style={{ padding: "18px 16px", textAlign: "center" }}>
-            <p style={{ fontSize: 17, lineHeight: 1.5 }}>
-              Hi, and welcome to my little corner of the World Wide Web!
-            </p>
-            <p style={{ fontSize: 15, lineHeight: 1.5 }}>
-              This is a quiet little space on the internet. Whatever you came here to build &mdash; this is where it begins.
+            <p style={{ fontSize: "clamp(18px, 5vw, 26px)", lineHeight: 1.4, fontWeight: 700 }}>
+              😎 This page was intentionally left rad. 😎
             </p>
 
             <p style={{ fontSize: "clamp(18px, 5vw, 24px)", fontWeight: 700, color: "#ff0000", margin: "18px 0" }}>
