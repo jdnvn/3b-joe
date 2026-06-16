@@ -48,12 +48,13 @@ function Counter() {
 function Home() {
   return (
     <table
-      width="600"
       cellPadding={0}
       cellSpacing={0}
       style={{
-        margin: "24px auto",
-        maxWidth: "92%",
+        margin: "16px auto",
+        width: "92%",
+        maxWidth: 600,
+        tableLayout: "fixed",
         background: "#ffffff",
         border: "3px ridge #c0c0c0",
         fontFamily: "'Times New Roman', Times, serif",
@@ -62,15 +63,15 @@ function Home() {
     >
       <tbody>
         <tr>
-          <td style={{ background: "#000080", color: "#ffff00", textAlign: "center", padding: 10, fontWeight: 700, fontSize: 32 }}>
+          <td style={{ background: "#000080", color: "#ffff00", textAlign: "center", padding: "10px 6px", fontWeight: 700, fontSize: "clamp(20px, 6vw, 32px)" }}>
             Welcome to Joe's Home Page
           </td>
         </tr>
 
         <tr>
-          <td style={{ background: "#c0c0c0", padding: "4px 8px", borderBottom: "2px solid #808080" }}>
+          <td style={{ background: "#c0c0c0", padding: "4px 8px", borderBottom: "2px solid #808080", overflow: "hidden" }}>
             <marquee scrollAmount={5}>
-              <span style={{ fontFamily: "'Courier New', monospace", fontSize: 14 }}>
+              <span style={{ fontFamily: "'Courier New', monospace", fontSize: 13 }}>
                 *** You are visitor number one million *** Best viewed in Netscape Navigator at 800x600 *** Sign my guestbook! ***
               </span>
             </marquee>
@@ -78,15 +79,15 @@ function Home() {
         </tr>
 
         <tr>
-          <td style={{ padding: "20px 28px", textAlign: "center" }}>
-            <p style={{ fontSize: 18, lineHeight: 1.5 }}>
+          <td style={{ padding: "18px 16px", textAlign: "center" }}>
+            <p style={{ fontSize: 17, lineHeight: 1.5 }}>
               Hi, and welcome to my little corner of the World Wide Web!
             </p>
-            <p style={{ fontSize: 16, lineHeight: 1.5 }}>
+            <p style={{ fontSize: 15, lineHeight: 1.5 }}>
               This is a quiet little space on the internet. Whatever you came here to build &mdash; this is where it begins.
             </p>
 
-            <p style={{ fontSize: 24, fontWeight: 700, color: "#ff0000", margin: "18px 0" }}>
+            <p style={{ fontSize: "clamp(18px, 5vw, 24px)", fontWeight: 700, color: "#ff0000", margin: "18px 0" }}>
               🚧 Under Construction 🚧
             </p>
 
@@ -110,7 +111,7 @@ function Home() {
         </tr>
 
         <tr>
-          <td style={{ background: "#c0c0c0", borderTop: "2px solid #808080", textAlign: "center", padding: 8, fontSize: 12, fontFamily: "'Courier New', monospace" }}>
+          <td style={{ background: "#c0c0c0", borderTop: "2px solid #808080", textAlign: "center", padding: 8, fontSize: 11, fontFamily: "'Courier New', monospace", wordWrap: "break-word" }}>
             Last updated {new Date().getFullYear()} &mdash; Copyright © Joe. All rights reserved.
           </td>
         </tr>
@@ -122,12 +123,13 @@ function Home() {
 function NotFound({ path }: { path: string }) {
   return (
     <table
-      width="600"
       cellPadding={0}
       cellSpacing={0}
       style={{
-        margin: "24px auto",
-        maxWidth: "92%",
+        margin: "16px auto",
+        width: "92%",
+        maxWidth: 600,
+        tableLayout: "fixed",
         background: "#ffffff",
         border: "3px ridge #c0c0c0",
         fontFamily: "'Times New Roman', Times, serif",
@@ -137,12 +139,12 @@ function NotFound({ path }: { path: string }) {
     >
       <tbody>
         <tr>
-          <td style={{ background: "#000080", color: "#ffff00", padding: 10, fontWeight: 700, fontSize: 28 }}>
+          <td style={{ background: "#000080", color: "#ffff00", padding: "10px 6px", fontWeight: 700, fontSize: "clamp(18px, 5.5vw, 28px)" }}>
             Error 404 — Not Found
           </td>
         </tr>
         <tr>
-          <td style={{ padding: "24px 28px" }}>
+          <td style={{ padding: "24px 16px", wordWrap: "break-word" }}>
             <p style={{ fontSize: 60, fontWeight: 700, color: "#ff0000", margin: "8px 0" }}>404</p>
             <p style={{ fontSize: 18 }}>The page you requested could not be found on this server.</p>
             <p style={{ fontSize: 15 }}>
