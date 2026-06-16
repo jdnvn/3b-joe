@@ -81,7 +81,10 @@ function Home() {
         <tr>
           <td style={{ padding: "18px 16px", textAlign: "center" }}>
             <p style={{ fontSize: "clamp(18px, 5vw, 26px)", lineHeight: 1.4, fontWeight: 700 }}>
-              😎 This page was intentionally left rad. 😎
+              This page was intentionally left rad.
+            </p>
+            <p style={{ fontSize: 14, lineHeight: 1.5, color: "#444", fontFamily: "'Courier New', monospace" }}>
+              No trackers. No popups. No "we value your privacy."<br />Just hand-typed HTML and a teal background that refuses to apologize.
             </p>
 
             <p style={{ fontSize: "clamp(18px, 5vw, 24px)", fontWeight: 700, color: "#ff0000", margin: "18px 0" }}>
