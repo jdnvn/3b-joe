@@ -22,8 +22,15 @@ function useRetroChrome() {
 }
 
 function Counter() {
-  // A "visitor counter" — pure decoration, like the old days.
-  const n = String(((Date.now() / 86400000) | 0) % 1000000).padStart(6, "0");
+  // Real visitor counter — bumps a persisted hit count once per page load.
+  const [count, setCount] = useState<number | null>(null);
+  useEffect(() => {
+    fetch(apiUrl("/guestbook/hit"))
+      .then((r) => r.json())
+      .then((d) => setCount(typeof d.count === "number" ? d.count : null))
+      .catch(() => setCount(null));
+  }, []);
+  const n = (count ?? 0).toString().padStart(6, "0");
   return (
     <span style={{ display: "inline-flex", gap: 2, background: "#000", padding: "2px 4px", border: "2px inset #888" }}>
       {n.split("").map((d, i) => (
@@ -42,6 +49,157 @@ function Counter() {
         </span>
       ))}
     </span>
+  );
+}
+
+// Forward the ?branch= param so fetches hit the same (draft or published) version.
+function apiUrl(path: string) {
+  const branch = new URLSearchParams(window.location.search).get("branch");
+  return branch ? `${path}?branch=${encodeURIComponent(branch)}` : path;
+}
+
+type Entry = { id: number; name: string; message: string; created_at: string };
+
+function Guestbook() {
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [name, setName] = useState("");
+  const [message, setMessage] = useState("");
+  const [status, setStatus] = useState<{ kind: "idle" | "ok" | "err"; text: string }>({ kind: "idle", text: "" });
+  const [submitting, setSubmitting] = useState(false);
+
+  async function load() {
+    try {
+      const r = await fetch(apiUrl("/guestbook/entries"));
+      const data = await r.json();
+      setEntries(data.entries ?? []);
+    } catch {
+      // leave whatever we had
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  async function sign(e: React.FormEvent) {
+    e.preventDefault();
+    if (!name.trim() || !message.trim()) {
+      setStatus({ kind: "err", text: "Please fill in both your name and a message." });
+      return;
+    }
+    setSubmitting(true);
+    setStatus({ kind: "idle", text: "" });
+    try {
+      const r = await fetch(apiUrl("/guestbook/sign"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, message }),
+      });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || "Could not sign.");
+      setName("");
+      setMessage("");
+      setStatus({ kind: "ok", text: "Thanks for signing!" });
+      await load();
+    } catch (err) {
+      setStatus({ kind: "err", text: err instanceof Error ? err.message : "Could not sign." });
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const inputStyle: React.CSSProperties = {
+    width: "100%",
+    boxSizing: "border-box",
+    fontFamily: "'Courier New', monospace",
+    fontSize: 13,
+    padding: "5px 6px",
+    border: "2px inset #c0c0c0",
+    background: "#fff",
+    color: "#000",
+  };
+
+  return (
+    <div style={{ textAlign: "left" }}>
+      <p style={{ fontSize: 18, fontWeight: 700, textAlign: "center", margin: "0 0 10px" }}>
+        ✍️ Sign My Guestbook
+      </p>
+
+      <form onSubmit={sign} style={{ marginBottom: 16 }}>
+        <input
+          style={{ ...inputStyle, marginBottom: 6 }}
+          placeholder="Your name"
+          maxLength={40}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+        <textarea
+          style={{ ...inputStyle, resize: "vertical", minHeight: 56, marginBottom: 6 }}
+          placeholder="Leave a message…"
+          maxLength={280}
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+        />
+        <div style={{ textAlign: "center" }}>
+          <button
+            type="submit"
+            disabled={submitting}
+            style={{
+              fontFamily: "'Times New Roman', Times, serif",
+              fontSize: 15,
+              fontWeight: 700,
+              padding: "5px 18px",
+              border: "2px outset #c0c0c0",
+              background: "#d4d0c8",
+              cursor: submitting ? "wait" : "pointer",
+            }}
+          >
+            {submitting ? "Signing…" : "Sign it!"}
+          </button>
+        </div>
+        {status.text && (
+          <p style={{ textAlign: "center", marginTop: 8, fontSize: 13, fontWeight: 700, color: status.kind === "err" ? "#cc0000" : "#008000" }}>
+            {status.text}
+          </p>
+        )}
+      </form>
+
+      <p style={{ fontSize: 13, fontFamily: "'Courier New', monospace", color: "#000080", margin: "0 0 8px" }}>
+        --- {entries.length} {entries.length === 1 ? "entry" : "entries"} ---
+      </p>
+
+      {loading ? (
+        <p style={{ fontSize: 13, fontFamily: "'Courier New', monospace" }}>Loading the book…</p>
+      ) : entries.length === 0 ? (
+        <p style={{ fontSize: 14, fontStyle: "italic", color: "#444" }}>
+          No signatures yet. Be the first!
+        </p>
+      ) : (
+        <div>
+          {entries.map((en) => (
+            <div
+              key={en.id}
+              style={{
+                border: "2px groove #c0c0c0",
+                background: "#fffef0",
+                padding: "8px 10px",
+                marginBottom: 8,
+              }}
+            >
+              <p style={{ margin: 0, fontSize: 15, lineHeight: 1.4, wordWrap: "break-word" }}>
+                {en.message}
+              </p>
+              <p style={{ margin: "6px 0 0", fontSize: 12, fontFamily: "'Courier New', monospace", color: "#555" }}>
+                — <b style={{ color: "#000080" }}>{en.name}</b>, {en.created_at} UTC
+              </p>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -107,6 +265,13 @@ function Home() {
             <p style={{ fontSize: 14, marginBottom: 6 }}>You are visitor number:</p>
             <Counter />
             <p style={{ fontSize: 13, marginTop: 14, color: "#008000", fontWeight: 700 }}>● STATUS: ONLINE</p>
+          </td>
+        </tr>
+
+        <tr>
+          <td style={{ padding: "16px 16px 20px" }}>
+            <hr />
+            <Guestbook />
           </td>
         </tr>
 
