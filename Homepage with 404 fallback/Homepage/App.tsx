@@ -22,7 +22,7 @@ function useRetroChrome() {
 }
 
 function Counter() {
-  // A fake "visitor counter" — pure decoration, like the old days.
+  // A "visitor counter" — pure decoration, like the old days.
   const n = String(((Date.now() / 86400000) | 0) % 1000000).padStart(6, "0");
   return (
     <span style={{ display: "inline-flex", gap: 2, background: "#000", padding: "2px 4px", border: "2px inset #888" }}>
@@ -72,7 +72,7 @@ function Home() {
           <td style={{ background: "#c0c0c0", padding: "4px 8px", borderBottom: "2px solid #808080", overflow: "hidden" }}>
             <marquee scrollAmount={5}>
               <span style={{ fontFamily: "'Courier New', monospace", fontSize: 13 }}>
-                *** You are visitor number one million *** Best viewed in Netscape Navigator at 800x600 *** Sign my guestbook! ***
+                Best viewed in Netscape Navigator at 800x600 — Sign my guestbook!
               </span>
             </marquee>
           </td>
@@ -84,7 +84,7 @@ function Home() {
               This page was intentionally left rad.
             </p>
             <p style={{ fontSize: 14, lineHeight: 1.5, color: "#444", fontFamily: "'Courier New', monospace" }}>
-              No trackers. No popups. No "we value your privacy."<br />Just hand-typed HTML and a teal background that refuses to apologize.
+              This is my corner of the web.
             </p>
 
             <p style={{ fontSize: "clamp(18px, 5vw, 24px)", fontWeight: 700, color: "#ff0000", margin: "18px 0" }}>
@@ -93,13 +93,13 @@ function Home() {
 
             <hr />
 
-            <p style={{ fontSize: 16, fontWeight: 700 }}>What I do here:</p>
+            <p style={{ fontSize: 16, fontWeight: 700 }}>Links:</p>
             <p style={{ fontSize: 16 }}>
-              <a href="/" style={{ color: "#0000ee" }}>make</a>
+              <a href="/" style={{ color: "#0000ee" }}>Home</a>
               {" • "}
-              <a href="/" style={{ color: "#0000ee" }}>ship</a>
+              <a href="/" style={{ color: "#0000ee" }}>About</a>
               {" • "}
-              <a href="/" style={{ color: "#0000ee" }}>repeat</a>
+              <a href="/" style={{ color: "#0000ee" }}>Contact</a>
             </p>
 
             <hr />
