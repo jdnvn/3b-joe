@@ -58,6 +58,66 @@ function apiUrl(path: string) {
   return branch ? `${path}?branch=${encodeURIComponent(branch)}` : path;
 }
 
+// Period-authentic ASCII divider bar.
+function AsciiRule() {
+  return (
+    <p
+      style={{
+        fontFamily: "'Courier New', monospace",
+        color: "#000080",
+        fontSize: 13,
+        margin: "12px 0",
+        overflow: "hidden",
+        whiteSpace: "nowrap",
+        textAlign: "center",
+      }}
+    >
+      o-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-o
+    </p>
+  );
+}
+
+// Classic 88x31 web badges, rendered in pure CSS (no images, no emoji).
+function Badge({ bg, fg, top, bottom }: { bg: string; fg: string; top: string; bottom: string }) {
+  return (
+    <span
+      style={{
+        display: "inline-block",
+        width: 88,
+        height: 31,
+        boxSizing: "border-box",
+        background: bg,
+        color: fg,
+        border: "1px solid #000",
+        margin: 3,
+        textAlign: "center",
+        fontFamily: "'Courier New', monospace",
+        fontSize: 9,
+        lineHeight: "11px",
+        fontWeight: 700,
+        verticalAlign: "middle",
+        padding: "4px 2px",
+        overflow: "hidden",
+      }}
+    >
+      {top}
+      <br />
+      {bottom}
+    </span>
+  );
+}
+
+function BadgeRow() {
+  return (
+    <div style={{ textAlign: "center", margin: "10px 0" }}>
+      <Badge bg="#000000" fg="#00ff00" top="BEST VIEWED IN" bottom="NETSCAPE 4.0" />
+      <Badge bg="#0000aa" fg="#ffff00" top="MADE WITH" bottom="NOTEPAD" />
+      <Badge bg="#cccccc" fg="#cc0000" top="VALID" bottom="HTML 4.0" />
+      <Badge bg="#003366" fg="#ffffff" top="800x600" bottom="OPTIMIZED" />
+    </div>
+  );
+}
+
 type Entry = { id: number; name: string; message: string; created_at: string };
 
 function Guestbook() {
@@ -124,8 +184,11 @@ function Guestbook() {
 
   return (
     <div style={{ textAlign: "left" }}>
-      <p style={{ fontSize: 18, fontWeight: 700, textAlign: "center", margin: "0 0 10px" }}>
-        ✍️ Sign My Guestbook
+      <p style={{ fontSize: 18, fontWeight: 700, textAlign: "center", margin: "0 0 4px" }}>
+        Sign My Guestbook
+      </p>
+      <p style={{ fontSize: 13, textAlign: "center", margin: "0 0 10px", fontFamily: "'Courier New', monospace", color: "#000080" }}>
+        {"Say hi! :-)  <3  \\(^o^)/"}
       </p>
 
       <form onSubmit={sign} style={{ marginBottom: 16 }}>
@@ -246,10 +309,10 @@ function Home() {
             </p>
 
             <p style={{ fontSize: "clamp(18px, 5vw, 24px)", fontWeight: 700, color: "#ff0000", margin: "18px 0" }}>
-              🚧 Under Construction 🚧
+              Under Construction
             </p>
 
-            <hr />
+            <AsciiRule />
 
             <p style={{ fontSize: 16, fontWeight: 700 }}>Links:</p>
             <p style={{ fontSize: 16 }}>
@@ -260,17 +323,19 @@ function Home() {
               <a href="/" style={{ color: "#0000ee" }}>Contact</a>
             </p>
 
-            <hr />
+            <AsciiRule />
 
             <p style={{ fontSize: 14, marginBottom: 6 }}>You are visitor number:</p>
             <Counter />
             <p style={{ fontSize: 13, marginTop: 14, color: "#008000", fontWeight: 700 }}>● STATUS: ONLINE</p>
+
+            <BadgeRow />
           </td>
         </tr>
 
         <tr>
           <td style={{ padding: "16px 16px 20px" }}>
-            <hr />
+            <AsciiRule />
             <Guestbook />
           </td>
         </tr>
