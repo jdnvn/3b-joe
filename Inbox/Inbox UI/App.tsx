@@ -1,0 +1,309 @@
+import { useEffect, useMemo, useState, useCallback } from "react";
+
+// Carry the branch query param through to same-origin API calls so drafts hit
+// the right branch.
+const BRANCH = new URLSearchParams(window.location.search).get("branch");
+const qs = (extra: Record<string, string> = {}) => {
+  const p = new URLSearchParams(extra);
+  if (BRANCH) p.set("branch", BRANCH);
+  const s = p.toString();
+  return s ? `?${s}` : "";
+};
+
+type Summary = {
+  id: number;
+  from_addr: string;
+  subject: string;
+  date_hdr: string | null;
+  received_at: string;
+  is_read: number;
+  preview: string;
+};
+
+type Full = Summary & { to_addr: string | null; body: string };
+
+function parseSender(raw: string) {
+  const m = raw.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/);
+  if (m && m[1].trim()) return { name: m[1].trim(), email: m[2].trim() };
+  const email = raw.replace(/[<>]/g, "").trim();
+  return { name: email.split("@")[0] || email, email };
+}
+
+function initials(name: string) {
+  const parts = name.split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+function whenLabel(s: Summary) {
+  const d = new Date(s.received_at);
+  if (Number.isNaN(d.getTime())) return s.date_hdr ?? "";
+  const now = new Date();
+  const sameDay = d.toDateString() === now.toDateString();
+  return sameDay
+    ? d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })
+    : d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+export default function App() {
+  const [messages, setMessages] = useState<Summary[]>([]);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [open, setOpen] = useState<Full | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch(`/inbox-api${qs()}`, { headers: { Accept: "application/json" } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      setMessages(data.messages ?? []);
+      setError(null);
+    } catch (e: any) {
+      setError(e?.message ?? "Failed to load");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+    const t = setInterval(load, 15000);
+    return () => clearInterval(t);
+  }, [load]);
+
+  const openMessage = useCallback(
+    async (id: number) => {
+      setSelectedId(id);
+      setOpen(null);
+      try {
+        const res = await fetch(`/inbox-api${qs({ id: String(id) })}`);
+        const data = await res.json();
+        setOpen(data.message);
+        if (data.message && !data.message.is_read) {
+          setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, is_read: 1 } : m)));
+          fetch(`/inbox-mark-read${qs()}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id, read: true }),
+          }).catch(() => {});
+        }
+      } catch {
+        /* ignore */
+      }
+    },
+    [],
+  );
+
+  const toggleRead = useCallback(
+    async (id: number, makeRead: boolean) => {
+      setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, is_read: makeRead ? 1 : 0 } : m)));
+      if (open?.id === id) setOpen({ ...open, is_read: makeRead ? 1 : 0 });
+      await fetch(`/inbox-mark-read${qs()}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, read: makeRead }),
+      }).catch(() => {});
+    },
+    [open],
+  );
+
+  const unread = useMemo(() => messages.filter((m) => !m.is_read).length, [messages]);
+
+  return (
+    <div className="min-h-screen bg-paper text-ink font-body selection:bg-stamp/20">
+      <div
+        className="pointer-events-none fixed inset-0 opacity-[0.04] mix-blend-multiply"
+        style={{
+          backgroundImage:
+            "radial-gradient(circle at 1px 1px, #000 1px, transparent 0)",
+          backgroundSize: "4px 4px",
+        }}
+      />
+      <div className="relative mx-auto max-w-6xl px-5 py-8">
+        {/* Masthead */}
+        <header className="mb-7 border-b-2 border-ink pb-5">
+          <div className="flex items-end justify-between gap-4">
+            <div>
+              <div className="font-mono text-[11px] uppercase tracking-[0.4em] text-fade">
+                Poste Restante · Vol. I
+              </div>
+              <h1 className="font-display text-5xl font-black leading-none tracking-tight sm:text-6xl">
+                The Inbox
+              </h1>
+            </div>
+            <div className="hidden text-right sm:block">
+              <div className="font-display text-4xl font-semibold leading-none text-stamp">
+                {unread}
+              </div>
+              <div className="font-mono text-[10px] uppercase tracking-[0.25em] text-fade">
+                unread · {messages.length} total
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {error && (
+          <div className="mb-4 border border-stamp/40 bg-stamp/5 px-4 py-3 font-mono text-sm text-stamp">
+            {error}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+          {/* List */}
+          <section className="min-w-0">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="font-mono text-[11px] uppercase tracking-[0.3em] text-fade">
+                Received
+              </h2>
+              <button
+                onClick={load}
+                className="font-mono text-[11px] uppercase tracking-[0.2em] text-fade transition-colors hover:text-ink"
+              >
+                ↻ refresh
+              </button>
+            </div>
+
+            {loading ? (
+              <p className="font-mono text-sm text-fade">Opening the mailbag…</p>
+            ) : messages.length === 0 ? (
+              <div className="border border-dashed border-rule bg-card/50 px-6 py-16 text-center">
+                <p className="font-display text-2xl">No mail yet</p>
+                <p className="mt-2 font-mono text-xs text-fade">
+                  Messages sent to the inbox address appear here.
+                </p>
+              </div>
+            ) : (
+              <ul className="divide-y divide-rule border-y border-rule">
+                {messages.map((m) => {
+                  const s = parseSender(m.from_addr);
+                  const active = m.id === selectedId;
+                  return (
+                    <li key={m.id}>
+                      <button
+                        onClick={() => openMessage(m.id)}
+                        className={`group flex w-full items-start gap-3 px-2 py-4 text-left transition-colors ${
+                          active ? "bg-ink/[0.06]" : "hover:bg-ink/[0.03]"
+                        }`}
+                      >
+                        <span
+                          className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-bold ${
+                            m.is_read
+                              ? "bg-rule/50 text-fade"
+                              : "bg-stamp text-paper"
+                          }`}
+                        >
+                          {initials(s.name)}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex items-baseline justify-between gap-2">
+                            <span
+                              className={`truncate font-mono text-xs uppercase tracking-wide ${
+                                m.is_read ? "text-fade" : "text-ink"
+                              }`}
+                            >
+                              {s.name}
+                            </span>
+                            <span className="shrink-0 font-mono text-[10px] text-fade">
+                              {whenLabel(m)}
+                            </span>
+                          </span>
+                          <span
+                            className={`mt-1 block truncate font-display text-lg leading-snug ${
+                              m.is_read ? "font-normal text-ink/70" : "font-semibold text-ink"
+                            }`}
+                          >
+                            {!m.is_read && (
+                              <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-stamp align-middle" />
+                            )}
+                            {m.subject}
+                          </span>
+                          <span className="mt-0.5 block truncate text-sm text-fade">
+                            {m.preview}
+                          </span>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
+          {/* Reader */}
+          <section className="min-w-0">
+            <div className="sticky top-8">
+              {!open ? (
+                <div className="flex h-[60vh] flex-col items-center justify-center border border-rule bg-card text-center">
+                  <div className="font-display text-6xl text-rule">✉</div>
+                  <p className="mt-4 font-mono text-xs uppercase tracking-[0.3em] text-fade">
+                    Select a letter to read
+                  </p>
+                </div>
+              ) : (
+                <article className="border border-rule bg-card shadow-[6px_6px_0_0_rgba(28,23,20,0.08)]">
+                  <div className="border-b border-rule px-6 pt-6 pb-5">
+                    <div className="mb-3 flex items-center justify-between">
+                      <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-fade">
+                        Letter № {open.id}
+                      </span>
+                      <button
+                        onClick={() => toggleRead(open.id, !open.is_read)}
+                        className="border border-rule px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-fade transition-colors hover:border-ink hover:text-ink"
+                      >
+                        {open.is_read ? "mark unread" : "mark read"}
+                      </button>
+                    </div>
+                    <h2 className="font-display text-3xl font-semibold leading-tight">
+                      {open.subject}
+                    </h2>
+                    <div className="mt-4 space-y-1">
+                      {(() => {
+                        const s = parseSender(open.from_addr);
+                        return (
+                          <div className="flex items-baseline gap-2">
+                            <span className="font-mono text-[11px] uppercase tracking-wide text-fade">
+                              From
+                            </span>
+                            <span className="font-medium text-ink">{s.name}</span>
+                            <span className="font-mono text-xs text-fade">&lt;{s.email}&gt;</span>
+                          </div>
+                        );
+                      })()}
+                      {open.to_addr && (
+                        <div className="flex items-baseline gap-2">
+                          <span className="font-mono text-[11px] uppercase tracking-wide text-fade">
+                            To
+                          </span>
+                          <span className="font-mono text-xs text-fade">{open.to_addr}</span>
+                        </div>
+                      )}
+                      <div className="flex items-baseline gap-2">
+                        <span className="font-mono text-[11px] uppercase tracking-wide text-fade">
+                          Date
+                        </span>
+                        <span className="font-mono text-xs text-fade">
+                          {open.date_hdr ?? new Date(open.received_at).toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="px-6 py-6">
+                    <pre className="whitespace-pre-wrap font-body text-[1.05rem] leading-relaxed text-ink/90">
+                      {open.body || "(this message has no body)"}
+                    </pre>
+                  </div>
+                </article>
+              )}
+            </div>
+          </section>
+        </div>
+
+        <footer className="mt-10 border-t border-rule pt-4 text-center font-mono text-[10px] uppercase tracking-[0.3em] text-fade">
+          Delivered by 3B · refreshes every 15s
+        </footer>
+      </div>
+    </div>
+  );
+}

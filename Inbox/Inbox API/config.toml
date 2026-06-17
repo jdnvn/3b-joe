@@ -1,0 +1,3 @@
+color = "sky"
+route = "/inbox-api"
+route_type = "api"

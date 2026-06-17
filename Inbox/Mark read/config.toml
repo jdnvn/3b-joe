@@ -1,0 +1,3 @@
+color = "orange"
+route = "/inbox-mark-read"
+route_type = "api"
