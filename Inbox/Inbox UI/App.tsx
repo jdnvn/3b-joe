@@ -3,6 +3,13 @@ import { useEffect, useMemo, useState, useCallback } from "react";
 // Carry the branch query param through to same-origin API calls so drafts hit
 // the right branch.
 const BRANCH = new URLSearchParams(window.location.search).get("branch");
+
+// The deliverable inbox address. On a draft branch, mail must be sent to the
+// branch-tagged sub-address so it routes to this branch.
+const INBOX_ADDRESS = BRANCH
+  ? `inbox+${BRANCH}@joe.original.3b.run`
+  : "inbox@joe.original.3b.run";
+
 const qs = (extra: Record<string, string> = {}) => {
   const p = new URLSearchParams(extra);
   if (BRANCH) p.set("branch", BRANCH);
@@ -52,6 +59,17 @@ export default function App() {
   const [open, setOpen] = useState<Full | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const copyAddress = useCallback(() => {
+    navigator.clipboard?.writeText(INBOX_ADDRESS).then(
+      () => {
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      },
+      () => {},
+    );
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -141,6 +159,21 @@ export default function App() {
                 unread · {messages.length} total
               </div>
             </div>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-fade">
+              Forward mail to
+            </span>
+            <button
+              onClick={copyAddress}
+              title="Copy address"
+              className="group inline-flex items-center gap-2 border border-rule bg-card px-2.5 py-1 font-mono text-xs text-ink transition-colors hover:border-ink"
+            >
+              <span>{INBOX_ADDRESS}</span>
+              <span className="text-[10px] uppercase tracking-[0.2em] text-fade group-hover:text-ink">
+                {copied ? "copied" : "copy"}
+              </span>
+            </button>
           </div>
         </header>
 
