@@ -27,39 +27,42 @@ const target = requestLine.split(" ")[1] ?? "/";
 const url = new URL(target, "http://local");
 const idParam = url.searchParams.get("id");
 
-let db: Database;
+let db: Database | null = null;
 try {
   db = new Database(DB_PATH, { readonly: true });
 } catch {
   // Mailbox not created yet (no mail received): return an empty inbox.
-  respond("200 OK", { messages: [] });
-  process.exit(0);
+  db = null;
 }
 
-try {
-  if (idParam) {
-    const row = db
-      .query(
-        `SELECT id, from_addr, to_addr, subject, date_hdr, body, received_at, is_read
-         FROM messages WHERE id = $id`,
-      )
-      .get({ $id: Number(idParam) });
-    if (!row) {
-      respond("404 Not Found", { error: "message not found" });
+if (!db) {
+  respond("200 OK", { messages: [], unread: 0, total: 0 });
+} else {
+  try {
+    if (idParam) {
+      const row = db
+        .query(
+          `SELECT id, from_addr, to_addr, subject, date_hdr, body, received_at, is_read
+           FROM messages WHERE id = $id`,
+        )
+        .get({ $id: Number(idParam) });
+      if (!row) {
+        respond("404 Not Found", { error: "message not found" });
+      } else {
+        respond("200 OK", { message: row });
+      }
     } else {
-      respond("200 OK", { message: row });
+      const rows = db
+        .query(
+          `SELECT id, from_addr, subject, date_hdr, received_at, is_read,
+                  substr(body, 1, 160) AS preview
+           FROM messages ORDER BY id DESC`,
+        )
+        .all();
+      const unread = rows.filter((r: any) => !r.is_read).length;
+      respond("200 OK", { messages: rows, unread, total: rows.length });
     }
-  } else {
-    const rows = db
-      .query(
-        `SELECT id, from_addr, subject, date_hdr, received_at, is_read,
-                substr(body, 1, 160) AS preview
-         FROM messages ORDER BY id DESC`,
-      )
-      .all();
-    const unread = rows.filter((r: any) => !r.is_read).length;
-    respond("200 OK", { messages: rows, unread, total: rows.length });
+  } finally {
+    db.close();
   }
-} finally {
-  db.close();
 }

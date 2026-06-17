@@ -23,37 +23,38 @@ const raw = await Bun.stdin.text();
 const sep = raw.search(/\r?\n\r?\n/);
 const body = sep === -1 ? "" : raw.slice(sep).replace(/^\r?\n\r?\n/, "");
 
-let payload: { id?: number; read?: boolean };
+let payload: { id?: number; read?: boolean } = {};
+let parseError = false;
 try {
   payload = JSON.parse(body || "{}");
 } catch {
+  parseError = true;
+}
+
+if (parseError) {
   respond("400 Bad Request", { error: "invalid JSON body" });
-  process.exit(0);
-}
-
-if (typeof payload.id !== "number") {
+} else if (typeof payload.id !== "number") {
   respond("400 Bad Request", { error: "missing numeric 'id'" });
-  process.exit(0);
-}
-
-const db = new Database(DB_PATH, { create: true });
-db.exec("PRAGMA journal_mode = DELETE;");
-db.exec(`
-  CREATE TABLE IF NOT EXISTS messages (
-    id          INTEGER PRIMARY KEY AUTOINCREMENT,
-    from_addr   TEXT, to_addr TEXT, subject TEXT, date_hdr TEXT, body TEXT,
-    received_at TEXT NOT NULL, is_read INTEGER NOT NULL DEFAULT 0
-  );
-`);
-
-const isRead = payload.read === false ? 0 : 1;
-const info = db
-  .query(`UPDATE messages SET is_read = $r WHERE id = $id`)
-  .run({ $r: isRead, $id: payload.id });
-db.close();
-
-if (info.changes === 0) {
-  respond("404 Not Found", { error: "message not found" });
 } else {
-  respond("200 OK", { id: payload.id, is_read: isRead });
+  const db = new Database(DB_PATH, { create: true });
+  db.exec("PRAGMA journal_mode = DELETE;");
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS messages (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      from_addr   TEXT, to_addr TEXT, subject TEXT, date_hdr TEXT, body TEXT,
+      received_at TEXT NOT NULL, is_read INTEGER NOT NULL DEFAULT 0
+    );
+  `);
+
+  const isRead = payload.read === false ? 0 : 1;
+  const info = db
+    .query(`UPDATE messages SET is_read = $r WHERE id = $id`)
+    .run({ $r: isRead, $id: payload.id });
+  db.close();
+
+  if (info.changes === 0) {
+    respond("404 Not Found", { error: "message not found" });
+  } else {
+    respond("200 OK", { id: payload.id, is_read: isRead });
+  }
 }
