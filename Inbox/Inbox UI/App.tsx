@@ -127,6 +127,21 @@ export default function App() {
     [open],
   );
 
+  const deleteMessage = useCallback(
+    async (id: number) => {
+      if (!window.confirm("Delete this message? This cannot be undone.")) return;
+      setMessages((prev) => prev.filter((m) => m.id !== id));
+      setSelectedId((cur) => (cur === id ? null : cur));
+      setOpen((cur) => (cur?.id === id ? null : cur));
+      await fetch(`/inbox-delete${qs()}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id }),
+      }).catch(() => {});
+    },
+    [],
+  );
+
   const unread = useMemo(() => messages.filter((m) => !m.is_read).length, [messages]);
 
   return (
@@ -148,7 +163,7 @@ export default function App() {
                 Poste Restante · Vol. I
               </div>
               <h1 className="font-display text-5xl font-black leading-none tracking-tight sm:text-6xl">
-                The Inbox
+                My Inbox
               </h1>
             </div>
             <div className="hidden text-right sm:block">
@@ -213,10 +228,10 @@ export default function App() {
                   const s = parseSender(m.from_addr);
                   const active = m.id === selectedId;
                   return (
-                    <li key={m.id}>
+                    <li key={m.id} className="group/row relative">
                       <button
                         onClick={() => openMessage(m.id)}
-                        className={`group flex w-full items-start gap-3 px-2 py-4 text-left transition-colors ${
+                        className={`group flex w-full items-start gap-3 py-4 pl-2 pr-12 text-left transition-colors ${
                           active ? "bg-ink/[0.06]" : "hover:bg-ink/[0.03]"
                         }`}
                       >
@@ -257,6 +272,14 @@ export default function App() {
                           </span>
                         </span>
                       </button>
+                      <button
+                        onClick={() => deleteMessage(m.id)}
+                        title="Delete message"
+                        aria-label="Delete message"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 border border-transparent px-2 py-1 font-mono text-[11px] uppercase tracking-[0.2em] text-fade opacity-0 transition-all hover:border-stamp hover:text-stamp group-hover/row:opacity-100"
+                      >
+                        ✕
+                      </button>
                     </li>
                   );
                 })}
@@ -281,12 +304,20 @@ export default function App() {
                       <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-fade">
                         Letter № {open.id}
                       </span>
-                      <button
-                        onClick={() => toggleRead(open.id, !open.is_read)}
-                        className="border border-rule px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-fade transition-colors hover:border-ink hover:text-ink"
-                      >
-                        {open.is_read ? "mark unread" : "mark read"}
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => toggleRead(open.id, !open.is_read)}
+                          className="border border-rule px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-fade transition-colors hover:border-ink hover:text-ink"
+                        >
+                          {open.is_read ? "mark unread" : "mark read"}
+                        </button>
+                        <button
+                          onClick={() => deleteMessage(open.id)}
+                          className="border border-rule px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-fade transition-colors hover:border-stamp hover:text-stamp"
+                        >
+                          delete
+                        </button>
+                      </div>
                     </div>
                     <h2 className="font-display text-3xl font-semibold leading-tight">
                       {open.subject}
