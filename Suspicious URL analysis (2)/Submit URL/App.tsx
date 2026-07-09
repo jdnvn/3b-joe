@@ -7,7 +7,6 @@ import { Shield, Search, AlertTriangle, ExternalLink } from "lucide-react";
 
 export default function App() {
   const continuationPaths = window.__CONTINUATION_PATHS__ ?? [];
- console.log("Submit URL component mounted", { continuationPaths: window.__CONTINUATION_PATHS__, stdin: window.__STDIN__ });
   const analyzeUrl = continuationPaths[0] ?? "#";
   const [url, setUrl] = useState("");
   const [submitting, setSubmitting] = useState(false);
