@@ -39,54 +39,24 @@ if (!db) {
   respond("200 OK", { messages: [], unread: 0, total: 0 });
 } else {
   try {
-    const hasHtml = (db.query("PRAGMA table_info(messages)").all() as Array<{ name: string }>).some(
-      (c) => c.name === "body_html",
-    );
     if (idParam) {
       const row = db
         .query(
-          `SELECT id, from_addr, to_addr, subject, date_hdr, body,
-                  ${hasHtml ? "body_html" : "NULL AS body_html"}, received_at, is_read
+          `SELECT id, from_addr, to_addr, subject, date_hdr, body, received_at, is_read
            FROM messages WHERE id = $id`,
         )
         .get({ $id: Number(idParam) });
       if (!row) {
         respond("404 Not Found", { error: "message not found" });
       } else {
-        // Attach metadata for any files on this message (never the bytes —
-        // those are streamed by the Attachment step on demand).
-        const hasAttachments = (
-          db.query("SELECT name FROM sqlite_master WHERE type='table' AND name='attachments'").all() as Array<{ name: string }>
-        ).length > 0;
-        const attachments = hasAttachments
-          ? db
-              .query(
-                `SELECT id, filename, content_type, size
-                 FROM attachments WHERE message_id = $id ORDER BY id`,
-              )
-              .all({ $id: Number(idParam) })
-          : [];
-        respond("200 OK", { message: { ...(row as object), attachments } });
+        respond("200 OK", { message: row });
       }
     } else {
-      const tableCols = (db.query("PRAGMA table_info(messages)").all() as Array<{ name: string }>).map(
-        (c) => c.name,
-      );
-      const hasGmailUid = tableCols.includes("gmail_uid");
-      const hasAttachmentsTable = (
-        db.query("SELECT name FROM sqlite_master WHERE type='table' AND name='attachments'").all() as Array<{ name: string }>
-      ).length > 0;
       const rows = db
         .query(
-          `SELECT m.id, m.from_addr, m.subject, m.date_hdr, m.received_at, m.is_read,
-                  substr(m.body, 1, 160) AS preview,
-                  ${hasGmailUid
-                    ? "CASE WHEN m.gmail_uid IS NOT NULL THEN 'gmail' ELSE 'forwarded' END"
-                    : "'forwarded'"} AS source,
-                  ${hasAttachmentsTable
-                    ? "(SELECT COUNT(*) FROM attachments a WHERE a.message_id = m.id)"
-                    : "0"} AS attachment_count
-           FROM messages m ORDER BY m.id DESC`,
+          `SELECT id, from_addr, subject, date_hdr, received_at, is_read,
+                  substr(body, 1, 160) AS preview
+           FROM messages ORDER BY id DESC`,
         )
         .all();
       const unread = rows.filter((r: any) => !r.is_read).length;
