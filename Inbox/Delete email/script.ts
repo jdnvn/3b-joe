@@ -49,13 +49,6 @@ if (parseError) {
   const info = db
     .query(`DELETE FROM messages WHERE id = $id`)
     .run({ $id: payload.id });
-  // Remove any attachments belonging to this message too.
-  const hasAttachments = (
-    db.query("SELECT name FROM sqlite_master WHERE type='table' AND name='attachments'").all() as Array<{ name: string }>
-  ).length > 0;
-  if (hasAttachments) {
-    db.query(`DELETE FROM attachments WHERE message_id = $id`).run({ $id: payload.id });
-  }
   db.close();
 
   if (info.changes === 0) {

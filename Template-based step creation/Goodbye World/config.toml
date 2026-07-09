@@ -1,0 +1,4 @@
+color = "pink"
+output = true
+route = "/goodbye"
+route_auth = "public"
