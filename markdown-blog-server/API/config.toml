@@ -1,0 +1,5 @@
+color = "teal"
+route = "/blog-api"
+route_auth = "space"
+output = true
+timeout = 10
