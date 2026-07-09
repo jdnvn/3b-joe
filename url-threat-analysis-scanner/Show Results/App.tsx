@@ -82,7 +82,7 @@ export default function App() {
               Scanned {new Date(data.timestamp).toLocaleString()}
             </p>
           </div>
-          <a href={window.location.pathname.replace(/\/[^/]*$/, "/submit")} className="shrink-0">
+          <a href={window.location.pathname.replace(/\/[^/]*$/, "/submit-url")} className="shrink-0">
             <Button variant="outline" size="sm">
               <ArrowLeft className="mr-1 h-3 w-3" /> New scan
             </Button>
