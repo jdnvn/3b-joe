@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback, useRef } from "react";
 
 // Carry the branch query param through to same-origin API calls so drafts hit
 // the right branch.
@@ -27,7 +27,7 @@ type Summary = {
   preview: string;
 };
 
-type Full = Summary & { to_addr: string | null; body: string };
+type Full = Summary & { to_addr: string | null; body: string; body_html: string | null };
 
 type Draft = { to: string; subject: string; body: string };
 
@@ -55,11 +55,99 @@ function whenLabel(s: Summary) {
     : d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
+// Turn a plain-text body into React nodes: escape nothing (React does it),
+// preserve line breaks, and make URLs / emails clickable.
+function LinkifiedText({ text }: { text: string }) {
+  const pattern = /(https?:\/\/[^\s<>()]+|www\.[^\s<>()]+|[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)/g;
+  const nodes: React.ReactNode[] = [];
+  let last = 0;
+  let m: RegExpExecArray | null;
+  let key = 0;
+  while ((m = pattern.exec(text))) {
+    if (m.index > last) nodes.push(text.slice(last, m.index));
+    const raw = m[0];
+    const isEmail = raw.includes("@") && !raw.startsWith("http") && !raw.startsWith("www.");
+    const href = isEmail ? `mailto:${raw}` : raw.startsWith("http") ? raw : `https://${raw}`;
+    nodes.push(
+      <a
+        key={key++}
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-stamp underline decoration-stamp/40 underline-offset-2 hover:decoration-stamp break-words"
+      >
+        {raw}
+      </a>,
+    );
+    last = m.index + raw.length;
+  }
+  if (last < text.length) nodes.push(text.slice(last));
+  return <div className="whitespace-pre-wrap break-words font-body text-[1.05rem] leading-relaxed text-ink/90">{nodes}</div>;
+}
+
+// Render an HTML email inside a sandboxed, auto-sizing iframe. The sandbox omits
+// allow-scripts, so no email JavaScript ever runs; allow-same-origin only lets
+// the parent measure the rendered height. Links open in a new tab.
+function HtmlEmail({ html }: { html: string }) {
+  const ref = useRef<HTMLIFrameElement>(null);
+  const [height, setHeight] = useState(240);
+
+  const srcDoc = useMemo(
+    () =>
+      `<!doctype html><html><head><meta charset="utf-8"><base target="_blank">` +
+      `<style>` +
+      `html,body{margin:0;padding:0;background:#faf7f0;` +
+      `color:#2b2622;font-family:Newsreader,Georgia,serif;font-size:16px;line-height:1.55;` +
+      `word-break:break-word;overflow-wrap:anywhere;}` +
+      `body{padding:2px 2px 8px;}` +
+      `img{max-width:100%!important;height:auto!important;}` +
+      `table{max-width:100%!important;}` +
+      `a{color:#a23b2d;}` +
+      `*{max-width:100%;box-sizing:border-box;}` +
+      `</style></head><body>${html}</body></html>`,
+    [html],
+  );
+
+  const resize = useCallback(() => {
+    const doc = ref.current?.contentDocument;
+    if (doc?.documentElement) {
+      setHeight(Math.min(3000, doc.documentElement.scrollHeight + 8));
+    }
+  }, []);
+
+  return (
+    <iframe
+      ref={ref}
+      title="Email content"
+      srcDoc={srcDoc}
+      sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+      onLoad={() => {
+        resize();
+        // Images loading after parse can grow the document.
+        setTimeout(resize, 300);
+      }}
+      className="w-full border-0 bg-transparent"
+      style={{ height }}
+    />
+  );
+}
+
+function EmailBody({ message }: { message: Full }) {
+  if (message.body_html && message.body_html.trim()) {
+    return <HtmlEmail html={message.body_html} />;
+  }
+  if (message.body && message.body.trim()) {
+    return <LinkifiedText text={message.body} />;
+  }
+  return <p className="font-mono text-sm text-fade">(this message has no body)</p>;
+}
+
 export default function App() {
   const [messages, setMessages] = useState<Summary[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [open, setOpen] = useState<Full | null>(null);
   const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -143,11 +231,26 @@ export default function App() {
     }
   }, []);
 
+  const sync = useCallback(async () => {
+    setSyncing(true);
+    try {
+      await fetch(`/inbox-sync${qs()}`, { headers: { Accept: "application/json" } });
+    } catch {
+      /* the subsequent load() surfaces any error */
+    } finally {
+      setSyncing(false);
+      await load();
+    }
+  }, [load]);
+
   useEffect(() => {
+    // Render the cached mailbox instantly, then fetch new mail from Gmail in the
+    // background (deduped by UID) and refresh the list once it lands.
     load();
+    sync();
     const t = setInterval(load, 15000);
     return () => clearInterval(t);
-  }, [load]);
+  }, [sync, load]);
 
   const openMessage = useCallback(
     async (id: number) => {
@@ -270,10 +373,11 @@ export default function App() {
                 Received
               </h2>
               <button
-                onClick={load}
-                className="font-mono text-[11px] uppercase tracking-[0.2em] text-fade transition-colors hover:text-ink"
+                onClick={sync}
+                disabled={syncing}
+                className="font-mono text-[11px] uppercase tracking-[0.2em] text-fade transition-colors hover:text-ink disabled:opacity-50"
               >
-                ↻ refresh
+                {syncing ? "syncing…" : "↻ sync gmail"}
               </button>
             </div>
 
@@ -362,8 +466,8 @@ export default function App() {
                   </p>
                 </div>
               ) : (
-                <article className="border border-rule bg-card shadow-[6px_6px_0_0_rgba(28,23,20,0.08)]">
-                  <div className="border-b border-rule px-6 pt-6 pb-5">
+                <article className="flex max-h-[calc(100vh-4rem)] flex-col border border-rule bg-card shadow-[6px_6px_0_0_rgba(28,23,20,0.08)]">
+                  <div className="shrink-0 border-b border-rule px-6 pt-6 pb-5">
                     <div className="mb-3 flex items-center justify-between">
                       <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-fade">
                         Letter № {open.id}
@@ -423,10 +527,8 @@ export default function App() {
                       </div>
                     </div>
                   </div>
-                  <div className="px-6 py-6">
-                    <pre className="whitespace-pre-wrap font-body text-[1.05rem] leading-relaxed text-ink/90">
-                      {open.body || "(this message has no body)"}
-                    </pre>
+                  <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6">
+                    <EmailBody message={open} />
                   </div>
                 </article>
               )}
