@@ -1,2 +1,3 @@
 color = "sky"
 output = true
+apps = [{ name = "openai", type = "openai" }, { name = "threeb", type = "threeB" }]
