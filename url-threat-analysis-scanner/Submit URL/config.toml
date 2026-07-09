@@ -1,5 +1,5 @@
-color = "blue"
+color = "red"
 output = true
-route = "/submit"
+route = "/submit-url"
 route_auth = "public"
 links = ["Analyze URL"]
