@@ -1,4 +1,5 @@
 FROM 3b/base
+RUN echo rebuild
 RUN true
 
 RUN \
