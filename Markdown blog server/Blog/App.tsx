@@ -1,7 +1,10 @@
 import { useState, useEffect } from "react"
 import { Spinner } from "./shadcn"
 
-const API_BASE = window.__CONTINUATION_PATHS__?.[0] || "/blog-api"
+const _branch = new URLSearchParams(window.location.search).get("branch")
+function apiUrl(qs: string) {
+  return `/blog-data?${qs}${_branch ? `&branch=${encodeURIComponent(_branch)}` : ""}`
+}
 
 interface Post {
   id: string; title: string; slug: string; content: string; published: boolean; createdAt: number; updatedAt: number;
@@ -13,7 +16,7 @@ export default function App() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    fetch(`${API_BASE}?action=list`)
+    fetch(apiUrl("action=list"))
       .then(r => r.json())
       .then(all => {
         const published = all.filter((p: Post) => p.published)

@@ -1,6 +1,6 @@
 JSON API for managing blog posts stored in the `blog-posts` volume.
 
-**Route:** `/blog-api` (space-authenticated)
+**Route:** `/blog-data` (space-authenticated)
 
 **Actions** (via `?action=` query param):
 | Action | Method | Description |

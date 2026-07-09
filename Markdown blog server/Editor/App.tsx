@@ -7,7 +7,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "./shadcn"
 import { Spinner } from "./shadcn"
 import { PlusIcon, TrashIcon, SaveIcon } from "lucide-react"
 
-const API_BASE = window.__CONTINUATION_PATHS__?.[0] || "/blog-api"
+const _branch = new URLSearchParams(window.location.search).get("branch")
+function apiUrl(qs: string) {
+  return `/blog-data?${qs}${_branch ? `&branch=${encodeURIComponent(_branch)}` : ""}`
+}
 
 interface Post {
   id: string; title: string; slug: string; content: string; published: boolean; createdAt: number; updatedAt: number;
@@ -25,7 +28,7 @@ export default function App() {
   const [tab, setTab] = useState("edit")
 
   const fetchPosts = useCallback(async () => {
-    const res = await fetch(`${API_BASE}?action=list`)
+    const res = await fetch(apiUrl("action=list"))
     setPosts(await res.json())
     setLoading(false)
   }, [])
@@ -41,7 +44,7 @@ export default function App() {
     if (!selected) return
     setSaving(true)
     const slug = selected.slug || slugify(selected.title)
-    const res = await fetch(`${API_BASE}?action=save`, {
+    const res = await fetch(apiUrl("action=save"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...selected, slug }),
@@ -54,7 +57,7 @@ export default function App() {
 
   const deletePost = async (id: string) => {
     if (!confirm("Delete this post?")) return
-    await fetch(`${API_BASE}?action=delete&id=${id}`)
+    await fetch(apiUrl(`action=delete&id=${id}`))
     if (selected?.id === id) setSelected(null)
     fetchPosts()
   }

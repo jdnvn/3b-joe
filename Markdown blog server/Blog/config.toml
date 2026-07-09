@@ -1,5 +1,5 @@
 color = "green"
-route = "/blog"
-route_auth = "public"
+route = "/blog-site"
+route_auth = "space"
 output = true
-links = ["API"]
+route_type = "webpage"
