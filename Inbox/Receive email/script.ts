@@ -19,25 +19,6 @@ db.exec(`
     is_read     INTEGER NOT NULL DEFAULT 0
   );
 `);
-// Keep schema aligned with Sync Gmail so the read-only API can always select these.
-for (const [col, type] of [["gmail_uid", "TEXT"], ["body_html", "TEXT"]] as const) {
-  const has = (db.query("PRAGMA table_info(messages)").all() as Array<{ name: string }>).some(
-    (c) => c.name === col,
-  );
-  if (!has) db.exec(`ALTER TABLE messages ADD COLUMN ${col} ${type};`);
-}
-// Attachments live in their own table, one row per file, keyed by message id.
-db.exec(`
-  CREATE TABLE IF NOT EXISTS attachments (
-    id           INTEGER PRIMARY KEY AUTOINCREMENT,
-    message_id   INTEGER NOT NULL,
-    filename     TEXT,
-    content_type TEXT,
-    size         INTEGER NOT NULL,
-    content      BLOB NOT NULL
-  );
-`);
-db.exec("CREATE INDEX IF NOT EXISTS idx_attachments_message ON attachments(message_id);");
 
 // --- minimal MIME parsing -------------------------------------------------
 
@@ -97,7 +78,7 @@ function extractText(part: Part): string {
   const enc = part.headers["content-transfer-encoding"];
 
   if (ctype.startsWith("multipart/")) {
-    const bm = (part.headers["content-type"] ?? "").match(/boundary="?([^";]+)"?/i);
+    const bm = ctype.match(/boundary="?([^";]+)"?/);
     if (!bm) return part.body;
     const boundary = bm[1];
     const segments = part.body.split(`--${boundary}`);
@@ -119,77 +100,6 @@ function extractText(part: Part): string {
   const decoded = decodeTransfer(part.body, enc);
   if (ctype.startsWith("text/html")) return stripHtml(decoded);
   return decoded.trim();
-}
-
-// Decode a MIME encoded-word (RFC 2047) filename like =?utf-8?B?...?=.
-function decodeMimeWord(s: string): string {
-  return s.replace(/=\?([^?]+)\?([bBqQ])\?([^?]*)\?=/g, (_, cs, enc, txt) => {
-    try {
-      if (enc.toUpperCase() === "B") return Buffer.from(txt, "base64").toString("utf-8");
-      const q = txt.replace(/_/g, " ").replace(/=([0-9A-Fa-f]{2})/g, (_m: string, h: string) =>
-        String.fromCharCode(parseInt(h, 16)),
-      );
-      return Buffer.from(q, "binary").toString("utf-8");
-    } catch {
-      return txt;
-    }
-  });
-}
-
-function paramValue(header: string | undefined, key: string): string | undefined {
-  if (!header) return undefined;
-  const m = header.match(new RegExp(`${key}\\s*=\\s*"([^"]*)"|${key}\\s*=\\s*([^;\\s]+)`, "i"));
-  const raw = m ? (m[1] ?? m[2]) : undefined;
-  return raw ? decodeMimeWord(raw) : undefined;
-}
-
-type Attachment = { filename: string; contentType: string; content: Buffer };
-
-// Decode a leaf part's body into raw bytes according to its transfer encoding.
-function decodeBytes(body: string, enc: string | undefined): Buffer {
-  const e = (enc ?? "").toLowerCase().trim();
-  if (e === "base64") return Buffer.from(body.replace(/\s+/g, ""), "base64");
-  if (e === "quoted-printable") {
-    const decoded = body
-      .replace(/=\r?\n/g, "")
-      .replace(/=([0-9A-Fa-f]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
-    return Buffer.from(decoded, "binary");
-  }
-  return Buffer.from(body, "utf-8");
-}
-
-// Walk the MIME tree and collect every part that looks like an attachment.
-function collectAttachments(part: Part): Attachment[] {
-  const ctype = (part.headers["content-type"] ?? "text/plain").toLowerCase();
-  const disp = (part.headers["content-disposition"] ?? "").toLowerCase();
-
-  if (ctype.startsWith("multipart/")) {
-    const bm = (part.headers["content-type"] ?? "").match(/boundary="?([^";]+)"?/i);
-    if (!bm) return [];
-    const boundary = bm[1];
-    const out: Attachment[] = [];
-    for (const seg of part.body.split(`--${boundary}`)) {
-      const trimmed = seg.replace(/^\r?\n/, "");
-      if (!trimmed || trimmed.startsWith("--")) continue;
-      out.push(...collectAttachments(splitHeaders(trimmed)));
-    }
-    return out;
-  }
-
-  const filename =
-    paramValue(part.headers["content-disposition"], "filename") ??
-    paramValue(part.headers["content-type"], "name");
-  const isAttachment = disp.startsWith("attachment") || (!!filename && !ctype.startsWith("text/"));
-  if (!isAttachment) return [];
-
-  const content = decodeBytes(part.body, part.headers["content-transfer-encoding"]);
-  return [
-    {
-      filename: filename ?? "attachment",
-      contentType: ctype.split(";")[0].trim() || "application/octet-stream",
-      content,
-    },
-  ];
 }
 
 // --- main -----------------------------------------------------------------
@@ -220,27 +130,7 @@ const info = db
     $received: new Date().toISOString(),
   });
 
-const messageId = Number(info.lastInsertRowid);
-const attachments = collectAttachments(top);
-if (attachments.length) {
-  const insertAtt = db.query(
-    `INSERT INTO attachments (message_id, filename, content_type, size, content)
-     VALUES ($mid, $name, $ctype, $size, $content)`,
-  );
-  for (const a of attachments) {
-    insertAtt.run({
-      $mid: messageId,
-      $name: a.filename,
-      $ctype: a.contentType,
-      $size: a.content.length,
-      $content: a.content,
-    });
-  }
-}
-
 db.close();
 
-console.error(
-  `Stored email #${info.lastInsertRowid} from ${msg.from} subject="${msg.subject}" attachments=${attachments.length}`,
-);
+console.error(`Stored email #${info.lastInsertRowid} from ${msg.from} subject="${msg.subject}"`);
 console.log(JSON.stringify({ id: info.lastInsertRowid, ...msg }));
