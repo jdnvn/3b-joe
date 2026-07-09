@@ -20,8 +20,6 @@ RUN \
 
 COPY . .
 RUN \
-  --mount=type=cache,target=bundle.js \
-  --mount=type=cache,target=output.css \
   ./bun build ./mount.tsx --minify --target=browser --define 'process.env.NODE_ENV="production"' --outfile ./bundle.js && \
   ./tailwindcss -i ./globals.css -o ./output.css --minify
 
