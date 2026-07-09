@@ -4,3 +4,5 @@ route_auth = "space"
 route_type = "webpage"
 output = true
 links = ["API"]
+
+timeout = 120
