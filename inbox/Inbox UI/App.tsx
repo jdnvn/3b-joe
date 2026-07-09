@@ -3,13 +3,6 @@ import { useEffect, useMemo, useState, useCallback } from "react";
 // Carry the branch query param through to same-origin API calls so drafts hit
 // the right branch.
 const BRANCH = new URLSearchParams(window.location.search).get("branch");
-
-// The deliverable inbox address. On a draft branch, mail must be sent to the
-// branch-tagged sub-address so it routes to this branch.
-const INBOX_ADDRESS = BRANCH
-  ? `inbox+${BRANCH}@joe.original.3b.run`
-  : "inbox@joe.original.3b.run";
-
 const qs = (extra: Record<string, string> = {}) => {
   const p = new URLSearchParams(extra);
   if (BRANCH) p.set("branch", BRANCH);
@@ -28,8 +21,6 @@ type Summary = {
 };
 
 type Full = Summary & { to_addr: string | null; body: string };
-
-type Draft = { to: string; subject: string; body: string };
 
 function parseSender(raw: string) {
   const m = raw.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/);
@@ -61,73 +52,6 @@ export default function App() {
   const [open, setOpen] = useState<Full | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-
-  const [draft, setDraft] = useState<Draft | null>(null);
-  const [sending, setSending] = useState(false);
-  const [sendError, setSendError] = useState<string | null>(null);
-  const [sentNote, setSentNote] = useState<string | null>(null);
-
-  const openCompose = useCallback(() => {
-    setSendError(null);
-    setDraft({ to: "", subject: "", body: "" });
-  }, []);
-
-  const replyTo = useCallback((msg: Full) => {
-    const s = parseSender(msg.from_addr);
-    const subj = /^re:/i.test(msg.subject) ? msg.subject : `Re: ${msg.subject}`;
-    const quoted = msg.body
-      ? `\n\n— On ${msg.date_hdr ?? new Date(msg.received_at).toLocaleString()}, ${s.name} wrote:\n` +
-        msg.body
-          .split("\n")
-          .map((l) => `> ${l}`)
-          .join("\n")
-      : "";
-    setSendError(null);
-    setDraft({ to: s.email, subject: subj, body: quoted });
-  }, []);
-
-  const sendDraft = useCallback(async () => {
-    if (!draft) return;
-    if (!draft.to.trim() || !draft.subject.trim()) {
-      setSendError("Recipient and subject are required.");
-      return;
-    }
-    setSending(true);
-    setSendError(null);
-    try {
-      const res = await fetch(`/send-email${qs()}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          to: draft.to.trim(),
-          subject: draft.subject.trim(),
-          text: draft.body,
-        }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok) {
-        throw new Error(data.error || `HTTP ${res.status}`);
-      }
-      setDraft(null);
-      setSentNote(`Sent to ${draft.to.trim()}`);
-      setTimeout(() => setSentNote(null), 3000);
-    } catch (e: any) {
-      setSendError(e?.message ?? "Failed to send");
-    } finally {
-      setSending(false);
-    }
-  }, [draft]);
-
-  const copyAddress = useCallback(() => {
-    navigator.clipboard?.writeText(INBOX_ADDRESS).then(
-      () => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
-      },
-      () => {},
-    );
-  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -185,21 +109,6 @@ export default function App() {
     [open],
   );
 
-  const deleteMessage = useCallback(
-    async (id: number) => {
-      if (!window.confirm("Delete this message? This cannot be undone.")) return;
-      setMessages((prev) => prev.filter((m) => m.id !== id));
-      setSelectedId((cur) => (cur === id ? null : cur));
-      setOpen((cur) => (cur?.id === id ? null : cur));
-      await fetch(`/inbox-delete${qs()}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id }),
-      }).catch(() => {});
-    },
-    [],
-  );
-
   const unread = useMemo(() => messages.filter((m) => !m.is_read).length, [messages]);
 
   return (
@@ -221,7 +130,7 @@ export default function App() {
                 Poste Restante · Vol. I
               </div>
               <h1 className="font-display text-5xl font-black leading-none tracking-tight sm:text-6xl">
-                My Inbox
+                The Inbox
               </h1>
             </div>
             <div className="hidden text-right sm:block">
@@ -232,27 +141,6 @@ export default function App() {
                 unread · {messages.length} total
               </div>
             </div>
-          </div>
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            <button
-              onClick={openCompose}
-              className="inline-flex items-center gap-2 bg-ink px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-paper transition-colors hover:bg-stamp"
-            >
-              ✎ Compose
-            </button>
-            <span className="ml-1 font-mono text-[10px] uppercase tracking-[0.25em] text-fade">
-              Forward mail to
-            </span>
-            <button
-              onClick={copyAddress}
-              title="Copy address"
-              className="group inline-flex items-center gap-2 border border-rule bg-card px-2.5 py-1 font-mono text-xs text-ink transition-colors hover:border-ink"
-            >
-              <span>{INBOX_ADDRESS}</span>
-              <span className="text-[10px] uppercase tracking-[0.2em] text-fade group-hover:text-ink">
-                {copied ? "copied" : "copy"}
-              </span>
-            </button>
           </div>
         </header>
 
@@ -292,10 +180,10 @@ export default function App() {
                   const s = parseSender(m.from_addr);
                   const active = m.id === selectedId;
                   return (
-                    <li key={m.id} className="group/row relative">
+                    <li key={m.id}>
                       <button
                         onClick={() => openMessage(m.id)}
-                        className={`group flex w-full items-start gap-3 py-4 pl-2 pr-12 text-left transition-colors ${
+                        className={`group flex w-full items-start gap-3 px-2 py-4 text-left transition-colors ${
                           active ? "bg-ink/[0.06]" : "hover:bg-ink/[0.03]"
                         }`}
                       >
@@ -336,14 +224,6 @@ export default function App() {
                           </span>
                         </span>
                       </button>
-                      <button
-                        onClick={() => deleteMessage(m.id)}
-                        title="Delete message"
-                        aria-label="Delete message"
-                        className="absolute right-2 top-1/2 -translate-y-1/2 border border-transparent px-2 py-1 font-mono text-[11px] uppercase tracking-[0.2em] text-fade opacity-0 transition-all hover:border-stamp hover:text-stamp group-hover/row:opacity-100"
-                      >
-                        ✕
-                      </button>
                     </li>
                   );
                 })}
@@ -368,26 +248,12 @@ export default function App() {
                       <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-fade">
                         Letter № {open.id}
                       </span>
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => replyTo(open)}
-                          className="border border-ink bg-ink px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-paper transition-colors hover:bg-stamp hover:border-stamp"
-                        >
-                          reply
-                        </button>
-                        <button
-                          onClick={() => toggleRead(open.id, !open.is_read)}
-                          className="border border-rule px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-fade transition-colors hover:border-ink hover:text-ink"
-                        >
-                          {open.is_read ? "mark unread" : "mark read"}
-                        </button>
-                        <button
-                          onClick={() => deleteMessage(open.id)}
-                          className="border border-rule px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-fade transition-colors hover:border-stamp hover:text-stamp"
-                        >
-                          delete
-                        </button>
-                      </div>
+                      <button
+                        onClick={() => toggleRead(open.id, !open.is_read)}
+                        className="border border-rule px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.2em] text-fade transition-colors hover:border-ink hover:text-ink"
+                      >
+                        {open.is_read ? "mark unread" : "mark read"}
+                      </button>
                     </div>
                     <h2 className="font-display text-3xl font-semibold leading-tight">
                       {open.subject}
@@ -438,90 +304,6 @@ export default function App() {
           Delivered by 3B · refreshes every 15s
         </footer>
       </div>
-
-      {sentNote && (
-        <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 border border-ink bg-ink px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-paper shadow-lg">
-          ✓ {sentNote}
-        </div>
-      )}
-
-      {draft && (
-        <div
-          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink/40 px-4 py-10 backdrop-blur-sm"
-          onMouseDown={(e) => {
-            if (e.target === e.currentTarget && !sending) setDraft(null);
-          }}
-        >
-          <div className="w-full max-w-xl border border-ink bg-card shadow-[8px_8px_0_0_rgba(28,23,20,0.15)]">
-            <div className="flex items-center justify-between border-b border-rule px-6 py-4">
-              <h2 className="font-display text-2xl font-semibold">New Letter</h2>
-              <button
-                onClick={() => !sending && setDraft(null)}
-                aria-label="Close"
-                className="font-mono text-sm text-fade transition-colors hover:text-stamp"
-              >
-                ✕
-              </button>
-            </div>
-            <div className="space-y-4 px-6 py-5">
-              <label className="block">
-                <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-fade">
-                  To
-                </span>
-                <input
-                  type="email"
-                  value={draft.to}
-                  onChange={(e) => setDraft({ ...draft, to: e.target.value })}
-                  placeholder="name@example.com"
-                  className="mt-1 w-full border border-rule bg-paper px-3 py-2 font-body text-ink outline-none focus:border-ink"
-                />
-              </label>
-              <label className="block">
-                <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-fade">
-                  Subject
-                </span>
-                <input
-                  type="text"
-                  value={draft.subject}
-                  onChange={(e) => setDraft({ ...draft, subject: e.target.value })}
-                  className="mt-1 w-full border border-rule bg-paper px-3 py-2 font-body text-ink outline-none focus:border-ink"
-                />
-              </label>
-              <label className="block">
-                <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-fade">
-                  Message
-                </span>
-                <textarea
-                  value={draft.body}
-                  onChange={(e) => setDraft({ ...draft, body: e.target.value })}
-                  rows={9}
-                  className="mt-1 w-full resize-y border border-rule bg-paper px-3 py-2 font-body text-ink outline-none focus:border-ink"
-                />
-              </label>
-              {sendError && (
-                <div className="border border-stamp/40 bg-stamp/5 px-3 py-2 font-mono text-xs text-stamp">
-                  {sendError}
-                </div>
-              )}
-            </div>
-            <div className="flex items-center justify-end gap-2 border-t border-rule px-6 py-4">
-              <button
-                onClick={() => !sending && setDraft(null)}
-                className="border border-rule px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-fade transition-colors hover:border-ink hover:text-ink"
-              >
-                cancel
-              </button>
-              <button
-                onClick={sendDraft}
-                disabled={sending}
-                className="bg-ink px-4 py-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-paper transition-colors hover:bg-stamp disabled:opacity-50"
-              >
-                {sending ? "sending…" : "send →"}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

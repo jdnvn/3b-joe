@@ -1,6 +1,0 @@
-{
-  "name": "send-email",
-  "dependencies": {
-    "nodemailer": "^6.9.14"
-  }
-}
