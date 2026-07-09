@@ -1,3 +1,5 @@
-const response = await fetch("https://httpbin.org/get");
-const data = await response.json();
-console.log(JSON.stringify(data, null, 2));
+console.log("Hello, World!");
+console.log("Goodbye, World!");
+console.log("See you later!");
+console.log("One more time!");
+console.log("And again!");
