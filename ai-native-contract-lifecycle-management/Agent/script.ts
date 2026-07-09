@@ -144,7 +144,9 @@ async function callClaude(messages: Msg[]) {
     body: JSON.stringify({
       model: "claude-sonnet-4-6",
       max_tokens: 8000,
-      system: SYSTEM,
+      stream: true,
+      // Cache the (large) system prompt + tool definitions across the multi-turn loop.
+      system: [{ type: "text", text: SYSTEM, cache_control: { type: "ephemeral" } }],
       tools,
       messages,
     }),
@@ -153,7 +155,45 @@ async function callClaude(messages: Msg[]) {
     const t = await res.text();
     throw new Error(`Claude API ${res.status}: ${t}`);
   }
-  return res.json();
+  // Assemble the streamed SSE events into a normal message object.
+  const content: Block[] = [];
+  let stop_reason = "";
+  let buf = "";
+  const decoder = new TextDecoder();
+  for await (const chunk of res.body as any) {
+    buf += decoder.decode(chunk, { stream: true });
+    let nl: number;
+    while ((nl = buf.indexOf("\n")) !== -1) {
+      const line = buf.slice(0, nl).trim();
+      buf = buf.slice(nl + 1);
+      if (!line.startsWith("data:")) continue;
+      const data = line.slice(5).trim();
+      if (!data || data === "[DONE]") continue;
+      let ev: any;
+      try { ev = JSON.parse(data); } catch { continue; }
+      if (ev.type === "content_block_start") {
+        const b = { ...ev.content_block };
+        if (b.type === "tool_use") b._json = "";
+        content[ev.index] = b;
+      } else if (ev.type === "content_block_delta") {
+        const b = content[ev.index];
+        if (!b) continue;
+        if (ev.delta.type === "text_delta") b.text = (b.text || "") + ev.delta.text;
+        else if (ev.delta.type === "input_json_delta") b._json = (b._json || "") + ev.delta.partial_json;
+      } else if (ev.type === "message_delta") {
+        if (ev.delta?.stop_reason) stop_reason = ev.delta.stop_reason;
+      } else if (ev.type === "error") {
+        throw new Error(`Claude stream error: ${JSON.stringify(ev.error)}`);
+      }
+    }
+  }
+  for (const b of content) {
+    if (b && b.type === "tool_use") {
+      try { b.input = b._json ? JSON.parse(b._json) : {}; } catch { b.input = {}; }
+      delete b._json;
+    }
+  }
+  return { content: content.filter(Boolean), stop_reason };
 }
 
 function parseRequest(raw: string) {
