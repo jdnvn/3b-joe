@@ -456,8 +456,25 @@ export default function App() {
           </section>
 
           {/* Reader */}
-          <section className="min-w-0">
+          <section
+            className={`min-w-0 ${
+              open
+                ? "fixed inset-0 z-40 overflow-y-auto bg-paper px-4 py-6 lg:static lg:z-auto lg:overflow-visible lg:bg-transparent lg:p-0"
+                : "hidden lg:block"
+            }`}
+          >
             <div className="sticky top-8">
+              {open && (
+                <button
+                  onClick={() => {
+                    setOpen(null);
+                    setSelectedId(null);
+                  }}
+                  className="mb-4 inline-flex items-center gap-2 border border-rule px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-fade transition-colors hover:border-ink hover:text-ink lg:hidden"
+                >
+                  ← Back to inbox
+                </button>
+              )}
               {!open ? (
                 <div className="flex h-[60vh] flex-col items-center justify-center border border-rule bg-card text-center">
                   <div className="font-display text-6xl text-rule">✉</div>
