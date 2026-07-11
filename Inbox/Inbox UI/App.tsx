@@ -119,6 +119,12 @@ const ArrowRightIcon = ({ className = "h-3.5 w-3.5" }: IconProps) => (
   </svg>
 );
 
+const ChevronDownIcon = ({ className = "h-3.5 w-3.5" }: IconProps) => (
+  <svg {...svgBase} className={className} aria-hidden="true">
+    <path d="m6 9 6 6 6-6" />
+  </svg>
+);
+
 // File-type icons keyed off content type, replacing emoji glyphs.
 function FileIcon({ contentType, className = "h-5 w-5" }: { contentType: string | null; className?: string }) {
   const t = (contentType ?? "").toLowerCase();
@@ -328,6 +334,9 @@ export default function App() {
   const [messages, setMessages] = useState<Summary[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [open, setOpen] = useState<Full | null>(null);
+  // On narrow screens the From/To/Date block is collapsed by default so the
+  // message body is visible without scrolling past a tall header.
+  const [metaOpen, setMetaOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -439,6 +448,7 @@ export default function App() {
     async (id: number) => {
       setSelectedId(id);
       setOpen(null);
+      setMetaOpen(false);
       try {
         const res = await fetch(`/inbox-api${qs({ id: String(id) })}`);
         const data = await res.json();
@@ -764,39 +774,65 @@ export default function App() {
                         </button>
                       </div>
                     </div>
-                    <h2 className="font-display text-3xl font-semibold leading-tight">
+                    <h2 className="font-display text-xl font-semibold leading-tight sm:text-3xl">
                       {open.subject}
                     </h2>
-                    <div className="mt-4 space-y-1">
-                      {(() => {
-                        const s = parseSender(open.from_addr);
-                        return (
-                          <div className="flex items-baseline gap-2">
-                            <span className="font-mono text-[11px] uppercase tracking-wide text-fade">
-                              From
+                    {(() => {
+                      const s = parseSender(open.from_addr);
+                      return (
+                        <>
+                          {/* Compact sender line + toggle — always visible.
+                              The toggle only shows on mobile; on lg the full
+                              details are shown unconditionally. */}
+                          <button
+                            onClick={() => setMetaOpen((v) => !v)}
+                            aria-expanded={metaOpen}
+                            className="mt-3 flex w-full items-center gap-2 text-left lg:hidden"
+                          >
+                            <span className="min-w-0 flex-1 truncate">
+                              <span className="font-medium text-ink">{s.name}</span>{" "}
+                              <span className="font-mono text-xs text-fade">&lt;{s.email}&gt;</span>
                             </span>
-                            <span className="font-medium text-ink">{s.name}</span>
-                            <span className="font-mono text-xs text-fade">&lt;{s.email}&gt;</span>
+                            <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.2em] text-fade">
+                              {metaOpen ? "less" : "details"}
+                            </span>
+                            <ChevronDownIcon
+                              className={`h-3.5 w-3.5 shrink-0 text-fade transition-transform ${
+                                metaOpen ? "rotate-180" : ""
+                              }`}
+                            />
+                          </button>
+
+                          <div
+                            className={`mt-4 space-y-1 ${metaOpen ? "block" : "hidden"} lg:block`}
+                          >
+                            <div className="flex items-baseline gap-2">
+                              <span className="font-mono text-[11px] uppercase tracking-wide text-fade">
+                                From
+                              </span>
+                              <span className="font-medium text-ink">{s.name}</span>
+                              <span className="font-mono text-xs text-fade">&lt;{s.email}&gt;</span>
+                            </div>
+                            {open.to_addr && (
+                              <div className="flex items-baseline gap-2">
+                                <span className="font-mono text-[11px] uppercase tracking-wide text-fade">
+                                  To
+                                </span>
+                                <span className="font-mono text-xs text-fade">{open.to_addr}</span>
+                              </div>
+                            )}
+                            <div className="flex items-baseline gap-2">
+                              <span className="font-mono text-[11px] uppercase tracking-wide text-fade">
+                                Date
+                              </span>
+                              <span className="font-mono text-xs text-fade">
+                                {open.date_hdr ?? new Date(open.received_at).toLocaleString()}
+                              </span>
+                            </div>
                           </div>
-                        );
-                      })()}
-                      {open.to_addr && (
-                        <div className="flex items-baseline gap-2">
-                          <span className="font-mono text-[11px] uppercase tracking-wide text-fade">
-                            To
-                          </span>
-                          <span className="font-mono text-xs text-fade">{open.to_addr}</span>
-                        </div>
-                      )}
-                      <div className="flex items-baseline gap-2">
-                        <span className="font-mono text-[11px] uppercase tracking-wide text-fade">
-                          Date
-                        </span>
-                        <span className="font-mono text-xs text-fade">
-                          {open.date_hdr ?? new Date(open.received_at).toLocaleString()}
-                        </span>
-                      </div>
-                    </div>
+                        </>
+                      );
+                    })()}
                   </div>
                   <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6">
                     <EmailBody message={open} />
