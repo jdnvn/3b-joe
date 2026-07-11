@@ -19,6 +19,13 @@ db.exec(`
     is_read     INTEGER NOT NULL DEFAULT 0
   );
 `);
+// Keep schema aligned with Sync Gmail so the read-only API can always select these.
+for (const [col, type] of [["gmail_uid", "TEXT"], ["body_html", "TEXT"]] as const) {
+  const has = (db.query("PRAGMA table_info(messages)").all() as Array<{ name: string }>).some(
+    (c) => c.name === col,
+  );
+  if (!has) db.exec(`ALTER TABLE messages ADD COLUMN ${col} ${type};`);
+}
 
 // --- minimal MIME parsing -------------------------------------------------
 

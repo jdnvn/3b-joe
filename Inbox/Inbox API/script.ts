@@ -39,10 +39,14 @@ if (!db) {
   respond("200 OK", { messages: [], unread: 0, total: 0 });
 } else {
   try {
+    const hasHtml = (db.query("PRAGMA table_info(messages)").all() as Array<{ name: string }>).some(
+      (c) => c.name === "body_html",
+    );
     if (idParam) {
       const row = db
         .query(
-          `SELECT id, from_addr, to_addr, subject, date_hdr, body, received_at, is_read
+          `SELECT id, from_addr, to_addr, subject, date_hdr, body,
+                  ${hasHtml ? "body_html" : "NULL AS body_html"}, received_at, is_read
            FROM messages WHERE id = $id`,
         )
         .get({ $id: Number(idParam) });
