@@ -235,33 +235,66 @@ function LinkifiedText({ text }: { text: string }) {
 
 // Render an HTML email inside a sandboxed, auto-sizing iframe. The sandbox omits
 // allow-scripts, so no email JavaScript ever runs; allow-same-origin only lets
-// the parent measure the rendered height. Links open in a new tab.
+// the parent measure and fit the rendered content. Links open in a new tab.
+//
+// Newsletters are almost always authored at a fixed width (~600px). Rather than
+// forcing everything to 100% (which distorts layout and shrinks text unevenly),
+// we let the email lay out at its natural width and then scale the whole document
+// down uniformly to fit the reader — exactly how Apple Mail fits wide mail to a
+// phone screen. Text stays crisp and proportions are preserved.
 function HtmlEmail({ html }: { html: string }) {
   const ref = useRef<HTMLIFrameElement>(null);
-  const [height, setHeight] = useState(240);
+  const [height, setHeight] = useState(320);
 
   const srcDoc = useMemo(
     () =>
       `<!doctype html><html><head><meta charset="utf-8"><base target="_blank">` +
       `<style>` +
-      `html,body{margin:0;padding:0;background:#faf7f0;` +
-      `color:#2b2622;font-family:Newsreader,Georgia,serif;font-size:16px;line-height:1.55;` +
-      `word-break:break-word;overflow-wrap:anywhere;}` +
-      `body{padding:2px 2px 8px;}` +
-      `img{max-width:100%!important;height:auto!important;}` +
-      `table{max-width:100%!important;}` +
-      `a{color:#a23b2d;}` +
-      `*{max-width:100%;box-sizing:border-box;}` +
+      `html{margin:0;padding:0;background:#fff;}` +
+      `body{margin:0;padding:16px;background:#fff;` +
+      `color:#1d1d1f;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;` +
+      `font-size:16px;line-height:1.5;-webkit-text-size-adjust:100%;}` +
+      `img{max-width:100%;height:auto;}` +
+      `a{color:#0a66c2;}` +
       `</style></head><body>${html}</body></html>`,
     [html],
   );
 
   const resize = useCallback(() => {
-    const doc = ref.current?.contentDocument;
-    if (doc?.documentElement) {
-      setHeight(Math.min(3000, doc.documentElement.scrollHeight + 8));
+    const iframe = ref.current;
+    const doc = iframe?.contentDocument;
+    const body = doc?.body;
+    if (!iframe || !body) return;
+
+    // Reset any prior scaling before measuring the natural layout.
+    body.style.transform = "";
+    body.style.transformOrigin = "top left";
+    body.style.width = "";
+
+    const containerWidth = iframe.clientWidth;
+    const naturalWidth = Math.max(body.scrollWidth, doc.documentElement.scrollWidth);
+
+    let scale = 1;
+    if (naturalWidth > containerWidth + 1) {
+      scale = containerWidth / naturalWidth;
+      // Pin the body to its natural width so scaling shrinks a stable layout.
+      body.style.width = `${naturalWidth}px`;
+      body.style.transform = `scale(${scale})`;
     }
+
+    // Transforms don't change layout metrics, so scrollHeight is the unscaled
+    // height; multiply by the scale to get the visual height.
+    const naturalHeight = Math.max(body.scrollHeight, doc.documentElement.scrollHeight);
+    setHeight(Math.min(8000, Math.ceil(naturalHeight * scale) + 4));
   }, []);
+
+  useEffect(() => {
+    const iframe = ref.current;
+    if (!iframe || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => resize());
+    ro.observe(iframe);
+    return () => ro.disconnect();
+  }, [resize]);
 
   return (
     <iframe
@@ -271,10 +304,11 @@ function HtmlEmail({ html }: { html: string }) {
       sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
       onLoad={() => {
         resize();
-        // Images loading after parse can grow the document.
+        // Images loading after parse can grow / reflow the document.
         setTimeout(resize, 300);
+        setTimeout(resize, 1000);
       }}
-      className="w-full border-0 bg-transparent"
+      className="w-full border-0 bg-white"
       style={{ height }}
     />
   );
@@ -526,7 +560,7 @@ export default function App() {
           backgroundSize: "4px 4px",
         }}
       />
-      <div className="relative mx-auto max-w-6xl px-5 py-8">
+      <div className="relative mx-auto max-w-7xl px-5 py-8">
         {/* Masthead */}
         <header className="mb-7 border-b-2 border-ink pb-5">
           <div className="flex items-end justify-between gap-4">
@@ -577,7 +611,7 @@ export default function App() {
           </div>
         )}
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.6fr)]">
           {/* List */}
           <section className="min-w-0">
             <div className="mb-3 flex items-center justify-between">
@@ -834,12 +868,23 @@ export default function App() {
                       );
                     })()}
                   </div>
-                  <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6">
-                    <EmailBody message={open} />
-                    {open.attachments && open.attachments.length > 0 && (
-                      <Attachments items={open.attachments} />
-                    )}
-                  </div>
+                  {(() => {
+                    const isHtml = !!(open.body_html && open.body_html.trim());
+                    return (
+                      <div
+                        className={`min-h-0 flex-1 overflow-y-auto ${
+                          isHtml ? "bg-white px-0 py-0" : "px-6 py-6"
+                        }`}
+                      >
+                        <EmailBody message={open} />
+                        {open.attachments && open.attachments.length > 0 && (
+                          <div className={isHtml ? "px-6 pb-6" : ""}>
+                            <Attachments items={open.attachments} />
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()}
                 </article>
               )}
             </div>
