@@ -25,11 +25,153 @@ type Summary = {
   received_at: string;
   is_read: number;
   preview: string;
+  attachment_count?: number;
+  source?: "gmail" | "forwarded";
 };
 
-type Full = Summary & { to_addr: string | null; body: string; body_html: string | null };
+type Full = Summary & {
+  to_addr: string | null;
+  body: string;
+  body_html: string | null;
+  attachments?: AttachmentMeta[];
+};
+
+type AttachmentMeta = {
+  id: number;
+  filename: string | null;
+  content_type: string | null;
+  size: number;
+};
 
 type Draft = { to: string; subject: string; body: string };
+
+type SourceFilter = "all" | "gmail" | "forwarded";
+
+const SOURCE_TABS: { id: SourceFilter; label: string }[] = [
+  { id: "all", label: "All mail" },
+  { id: "gmail", label: "Gmail" },
+  { id: "forwarded", label: "Forwarded" },
+];
+
+function sourceLabel(source: Summary["source"]): string {
+  return source === "gmail" ? "Gmail" : "Forwarded";
+}
+
+// --- inline SVG icons (stroke inherits currentColor) ----------------------
+type IconProps = { className?: string };
+const svgBase = {
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 1.75,
+  strokeLinecap: "round" as const,
+  strokeLinejoin: "round" as const,
+};
+
+const PencilIcon = ({ className = "h-3.5 w-3.5" }: IconProps) => (
+  <svg {...svgBase} className={className} aria-hidden="true">
+    <path d="M12 20h9" />
+    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+  </svg>
+);
+
+const RefreshIcon = ({ className = "h-3.5 w-3.5" }: IconProps) => (
+  <svg {...svgBase} className={className} aria-hidden="true">
+    <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+    <path d="M21 3v5h-5" />
+  </svg>
+);
+
+const MailIcon = ({ className = "h-14 w-14" }: IconProps) => (
+  <svg {...svgBase} className={className} aria-hidden="true">
+    <rect x="3" y="5" width="18" height="14" rx="2" />
+    <path d="m3 7 9 6 9-6" />
+  </svg>
+);
+
+const PaperclipIcon = ({ className = "h-3.5 w-3.5" }: IconProps) => (
+  <svg {...svgBase} className={className} aria-hidden="true">
+    <path d="M21.44 11.05 12.25 20.24a5 5 0 0 1-7.07-7.07l9.19-9.19a3 3 0 0 1 4.24 4.24l-9.2 9.19a1 1 0 0 1-1.41-1.41l8.48-8.49" />
+  </svg>
+);
+
+const CloseIcon = ({ className = "h-3.5 w-3.5" }: IconProps) => (
+  <svg {...svgBase} className={className} aria-hidden="true">
+    <path d="M18 6 6 18M6 6l12 12" />
+  </svg>
+);
+
+const CheckIcon = ({ className = "h-3.5 w-3.5" }: IconProps) => (
+  <svg {...svgBase} className={className} aria-hidden="true">
+    <path d="M20 6 9 17l-5-5" />
+  </svg>
+);
+
+const ArrowLeftIcon = ({ className = "h-3.5 w-3.5" }: IconProps) => (
+  <svg {...svgBase} className={className} aria-hidden="true">
+    <path d="M19 12H5M12 19l-7-7 7-7" />
+  </svg>
+);
+
+const ArrowRightIcon = ({ className = "h-3.5 w-3.5" }: IconProps) => (
+  <svg {...svgBase} className={className} aria-hidden="true">
+    <path d="M5 12h14M12 5l7 7-7 7" />
+  </svg>
+);
+
+// File-type icons keyed off content type, replacing emoji glyphs.
+function FileIcon({ contentType, className = "h-5 w-5" }: { contentType: string | null; className?: string }) {
+  const t = (contentType ?? "").toLowerCase();
+  if (t.startsWith("image/")) {
+    return (
+      <svg {...svgBase} className={className} aria-hidden="true">
+        <rect x="3" y="3" width="18" height="18" rx="2" />
+        <circle cx="9" cy="9" r="1.5" />
+        <path d="m21 15-5-5L5 21" />
+      </svg>
+    );
+  }
+  if (t.startsWith("audio/")) {
+    return (
+      <svg {...svgBase} className={className} aria-hidden="true">
+        <path d="M9 18V5l12-2v13" />
+        <circle cx="6" cy="18" r="3" />
+        <circle cx="18" cy="16" r="3" />
+      </svg>
+    );
+  }
+  if (t.startsWith("video/")) {
+    return (
+      <svg {...svgBase} className={className} aria-hidden="true">
+        <rect x="2" y="5" width="14" height="14" rx="2" />
+        <path d="m16 10 6-3v10l-6-3Z" />
+      </svg>
+    );
+  }
+  if (t.includes("zip") || t.includes("compressed") || t.includes("tar")) {
+    return (
+      <svg {...svgBase} className={className} aria-hidden="true">
+        <path d="M4 4h16v16H4z" />
+        <path d="M12 4v4M12 10v2M12 14v2" />
+      </svg>
+    );
+  }
+  if (t.includes("spreadsheet") || t.includes("excel") || t.includes("csv")) {
+    return (
+      <svg {...svgBase} className={className} aria-hidden="true">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+        <path d="M14 2v6h6M8 13h8M8 17h8M10 13v4M14 13v4" />
+      </svg>
+    );
+  }
+  // Generic document (pdf, text, and everything else).
+  return (
+    <svg {...svgBase} className={className} aria-hidden="true">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+      <path d="M14 2v6h6M8 13h8M8 17h5" />
+    </svg>
+  );
+}
 
 function parseSender(raw: string) {
   const m = raw.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/);
@@ -132,6 +274,46 @@ function HtmlEmail({ html }: { html: string }) {
   );
 }
 
+function formatBytes(n: number): string {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function Attachments({ items }: { items: AttachmentMeta[] }) {
+  if (!items.length) return null;
+  return (
+    <div className="mt-6 border-t border-rule pt-5">
+      <div className="mb-3 font-mono text-[10px] uppercase tracking-[0.3em] text-fade">
+        {items.length} attachment{items.length > 1 ? "s" : ""}
+      </div>
+      <ul className="flex flex-wrap gap-2">
+        {items.map((a) => (
+          <li key={a.id}>
+            <a
+              href={`/inbox-attachment${qs({ id: String(a.id) })}`}
+              download={a.filename ?? undefined}
+              className="group inline-flex items-center gap-3 border border-rule bg-paper px-3 py-2 transition-colors hover:border-ink"
+            >
+              <span className="text-ink/70 group-hover:text-ink">
+                <FileIcon contentType={a.content_type} className="h-5 w-5" />
+              </span>
+              <span className="min-w-0">
+                <span className="block max-w-[16rem] truncate font-body text-sm text-ink">
+                  {a.filename || "attachment"}
+                </span>
+                <span className="block font-mono text-[10px] uppercase tracking-[0.15em] text-fade">
+                  {formatBytes(a.size)} · download
+                </span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 function EmailBody({ message }: { message: Full }) {
   if (message.body_html && message.body_html.trim()) {
     return <HtmlEmail html={message.body_html} />;
@@ -150,6 +332,7 @@ export default function App() {
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [filter, setFilter] = useState<SourceFilter>("all");
 
   const [draft, setDraft] = useState<Draft | null>(null);
   const [sending, setSending] = useState(false);
@@ -305,6 +488,24 @@ export default function App() {
 
   const unread = useMemo(() => messages.filter((m) => !m.is_read).length, [messages]);
 
+  const counts = useMemo(() => {
+    let gmail = 0;
+    let forwarded = 0;
+    for (const m of messages) {
+      if (m.source === "gmail") gmail++;
+      else forwarded++;
+    }
+    return { all: messages.length, gmail, forwarded };
+  }, [messages]);
+
+  const visibleMessages = useMemo(
+    () =>
+      filter === "all"
+        ? messages
+        : messages.filter((m) => (m.source ?? "forwarded") === filter),
+    [messages, filter],
+  );
+
   return (
     <div className="min-h-screen bg-paper text-ink font-body selection:bg-stamp/20">
       <div
@@ -341,7 +542,8 @@ export default function App() {
               onClick={openCompose}
               className="inline-flex items-center gap-2 bg-ink px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-paper transition-colors hover:bg-stamp"
             >
-              ✎ Compose
+              <PencilIcon className="h-3.5 w-3.5" />
+              Compose
             </button>
             <span className="ml-1 font-mono text-[10px] uppercase tracking-[0.25em] text-fade">
               Forward mail to
@@ -375,24 +577,52 @@ export default function App() {
               <button
                 onClick={sync}
                 disabled={syncing}
-                className="font-mono text-[11px] uppercase tracking-[0.2em] text-fade transition-colors hover:text-ink disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-fade transition-colors hover:text-ink disabled:opacity-50"
               >
-                {syncing ? "syncing…" : "↻ sync gmail"}
+                <RefreshIcon className={`h-3 w-3 ${syncing ? "animate-spin" : ""}`} />
+                {syncing ? "syncing…" : "sync gmail"}
               </button>
+            </div>
+
+            {/* Source filter tabs */}
+            <div className="mb-4 flex flex-wrap gap-1 border border-rule bg-card/60 p-1">
+              {SOURCE_TABS.map((tab) => {
+                const active = filter === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => setFilter(tab.id)}
+                    className={`flex-1 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.2em] transition-colors ${
+                      active
+                        ? "bg-ink text-paper"
+                        : "text-fade hover:text-ink"
+                    }`}
+                  >
+                    {tab.label}
+                    <span className={`ml-1.5 ${active ? "text-paper/70" : "text-fade/70"}`}>
+                      {counts[tab.id]}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
 
             {loading ? (
               <p className="font-mono text-sm text-fade">Opening the mailbag…</p>
-            ) : messages.length === 0 ? (
+            ) : visibleMessages.length === 0 ? (
               <div className="border border-dashed border-rule bg-card/50 px-6 py-16 text-center">
-                <p className="font-display text-2xl">No mail yet</p>
+                <p className="font-display text-2xl">
+                  {messages.length === 0 ? "No mail yet" : "Nothing here"}
+                </p>
                 <p className="mt-2 font-mono text-xs text-fade">
-                  Messages sent to the inbox address appear here.
+                  {messages.length === 0
+                    ? "Messages sent to the inbox address appear here."
+                    : `No ${filter === "gmail" ? "Gmail" : "forwarded"} messages.`}
                 </p>
               </div>
             ) : (
               <ul className="divide-y divide-rule border-y border-rule">
-                {messages.map((m) => {
+                {visibleMessages.map((m) => {
                   const s = parseSender(m.from_addr);
                   const active = m.id === selectedId;
                   return (
@@ -414,15 +644,36 @@ export default function App() {
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="flex items-baseline justify-between gap-2">
-                            <span
-                              className={`truncate font-mono text-xs uppercase tracking-wide ${
-                                m.is_read ? "text-fade" : "text-ink"
-                              }`}
-                            >
-                              {s.name}
+                            <span className="flex min-w-0 items-baseline gap-1.5">
+                              <span
+                                className={`truncate font-mono text-xs uppercase tracking-wide ${
+                                  m.is_read ? "text-fade" : "text-ink"
+                                }`}
+                              >
+                                {s.name}
+                              </span>
+                              <span
+                                className={`shrink-0 border px-1 py-px font-mono text-[8px] uppercase tracking-[0.15em] ${
+                                  m.source === "gmail"
+                                    ? "border-stamp/40 text-stamp"
+                                    : "border-rule text-fade"
+                                }`}
+                              >
+                                {sourceLabel(m.source)}
+                              </span>
                             </span>
-                            <span className="shrink-0 font-mono text-[10px] text-fade">
-                              {whenLabel(m)}
+                            <span className="flex shrink-0 items-center gap-1.5">
+                              {!!m.attachment_count && (
+                                <span
+                                  title={`${m.attachment_count} attachment${m.attachment_count > 1 ? "s" : ""}`}
+                                  className="text-fade"
+                                >
+                                  <PaperclipIcon className="h-3 w-3" />
+                                </span>
+                              )}
+                              <span className="font-mono text-[10px] text-fade">
+                                {whenLabel(m)}
+                              </span>
                             </span>
                           </span>
                           <span
@@ -444,9 +695,9 @@ export default function App() {
                         onClick={() => deleteMessage(m.id)}
                         title="Delete message"
                         aria-label="Delete message"
-                        className="absolute right-2 top-1/2 -translate-y-1/2 border border-transparent px-2 py-1 font-mono text-[11px] uppercase tracking-[0.2em] text-fade opacity-0 transition-all hover:border-stamp hover:text-stamp group-hover/row:opacity-100"
+                        className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center border border-transparent px-2 py-1.5 text-fade opacity-0 transition-all hover:border-stamp hover:text-stamp group-hover/row:opacity-100"
                       >
-                        ✕
+                        <CloseIcon className="h-3.5 w-3.5" />
                       </button>
                     </li>
                   );
@@ -472,12 +723,15 @@ export default function App() {
                   }}
                   className="mb-4 inline-flex items-center gap-2 border border-rule px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-fade transition-colors hover:border-ink hover:text-ink lg:hidden"
                 >
-                  ← Back to inbox
+                  <ArrowLeftIcon className="h-3.5 w-3.5" />
+                  Back to inbox
                 </button>
               )}
               {!open ? (
                 <div className="flex h-[60vh] flex-col items-center justify-center border border-rule bg-card text-center">
-                  <div className="font-display text-6xl text-rule">✉</div>
+                  <div className="text-rule">
+                    <MailIcon className="h-16 w-16" />
+                  </div>
                   <p className="mt-4 font-mono text-xs uppercase tracking-[0.3em] text-fade">
                     Select a letter to read
                   </p>
@@ -546,6 +800,9 @@ export default function App() {
                   </div>
                   <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6">
                     <EmailBody message={open} />
+                    {open.attachments && open.attachments.length > 0 && (
+                      <Attachments items={open.attachments} />
+                    )}
                   </div>
                 </article>
               )}
@@ -559,8 +816,9 @@ export default function App() {
       </div>
 
       {sentNote && (
-        <div className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 border border-ink bg-ink px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-paper shadow-lg">
-          ✓ {sentNote}
+        <div className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 border border-ink bg-ink px-4 py-2 font-mono text-[11px] uppercase tracking-[0.2em] text-paper shadow-lg">
+          <CheckIcon className="h-3.5 w-3.5" />
+          {sentNote}
         </div>
       )}
 
@@ -577,9 +835,9 @@ export default function App() {
               <button
                 onClick={() => !sending && setDraft(null)}
                 aria-label="Close"
-                className="font-mono text-sm text-fade transition-colors hover:text-stamp"
+                className="flex items-center text-fade transition-colors hover:text-stamp"
               >
-                ✕
+                <CloseIcon className="h-4 w-4" />
               </button>
             </div>
             <div className="space-y-4 px-6 py-5">
@@ -633,9 +891,10 @@ export default function App() {
               <button
                 onClick={sendDraft}
                 disabled={sending}
-                className="bg-ink px-4 py-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-paper transition-colors hover:bg-stamp disabled:opacity-50"
+                className="inline-flex items-center gap-2 bg-ink px-4 py-1.5 font-mono text-[11px] uppercase tracking-[0.2em] text-paper transition-colors hover:bg-stamp disabled:opacity-50"
               >
-                {sending ? "sending…" : "send →"}
+                {sending ? "sending…" : "send"}
+                {!sending && <ArrowRightIcon className="h-3.5 w-3.5" />}
               </button>
             </div>
           </div>

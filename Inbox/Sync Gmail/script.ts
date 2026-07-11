@@ -50,6 +50,17 @@ if (!cols.some((c) => c.name === "body_html")) {
   db.exec("ALTER TABLE messages ADD COLUMN body_html TEXT;");
 }
 db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_messages_gmail_uid ON messages(gmail_uid) WHERE gmail_uid IS NOT NULL;");
+db.exec(`
+  CREATE TABLE IF NOT EXISTS attachments (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    message_id   INTEGER NOT NULL,
+    filename     TEXT,
+    content_type TEXT,
+    size         INTEGER NOT NULL,
+    content      BLOB NOT NULL
+  );
+`);
+db.exec("CREATE INDEX IF NOT EXISTS idx_attachments_message ON attachments(message_id);");
 
 const known = new Set(
   (db.query("SELECT gmail_uid FROM messages WHERE gmail_uid IS NOT NULL").all() as Array<{ gmail_uid: string }>).map(
@@ -65,6 +76,11 @@ const insert = db.query(
 const backfill = db.query(
   `UPDATE messages SET body_html = $html
    WHERE gmail_uid = $uid AND (body_html IS NULL OR body_html = '')`,
+);
+
+const insertAtt = db.query(
+  `INSERT INTO attachments (message_id, filename, content_type, size, content)
+   VALUES ($mid, $name, $ctype, $size, $content)`,
 );
 
 // --- pull from Gmail over IMAP -------------------------------------------
@@ -137,6 +153,27 @@ try {
           $uid: uid,
         });
         if (info.changes > 0) inserted++;
+
+        // Store attachments for newly inserted messages (skip inline images
+        // that are only referenced by the HTML via a Content-ID).
+        if (info.changes > 0 && Array.isArray(parsed.attachments)) {
+          const mid = Number(info.lastInsertRowid);
+          for (const att of parsed.attachments) {
+            const isInline =
+              (att.contentDisposition ?? "").toLowerCase() === "inline" && !!att.cid;
+            if (isInline) continue;
+            const buf = Buffer.isBuffer(att.content)
+              ? att.content
+              : Buffer.from(att.content as any);
+            insertAtt.run({
+              $mid: mid,
+              $name: att.filename ?? "attachment",
+              $ctype: att.contentType ?? "application/octet-stream",
+              $size: buf.length,
+              $content: buf,
+            });
+          }
+        }
       }
     }
   } finally {
