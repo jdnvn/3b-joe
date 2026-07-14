@@ -1,0 +1,75 @@
+{
+  "post": {
+    "summary": "Send an email via SMTP",
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "type": "object",
+            "required": ["to", "subject"],
+            "properties": {
+              "to": {
+                "description": "Recipient address(es)",
+                "oneOf": [
+                  { "type": "string" },
+                  { "type": "array", "items": { "type": "string" } }
+                ]
+              },
+              "cc": {
+                "oneOf": [
+                  { "type": "string" },
+                  { "type": "array", "items": { "type": "string" } }
+                ]
+              },
+              "bcc": {
+                "oneOf": [
+                  { "type": "string" },
+                  { "type": "array", "items": { "type": "string" } }
+                ]
+              },
+              "from": { "type": "string", "description": "Sender address. Defaults to the SMTP account." },
+              "replyTo": { "type": "string" },
+              "subject": { "type": "string" },
+              "text": { "type": "string", "description": "Plain-text body" },
+              "html": { "type": "string", "description": "HTML body" }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "description": "Email accepted by the SMTP server",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "ok": { "type": "boolean" },
+                "messageId": { "type": "string" },
+                "accepted": { "type": "array", "items": { "type": "string" } }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid request",
+        "content": {
+          "application/json": {
+            "schema": { "type": "object", "properties": { "error": { "type": "string" } } }
+          }
+        }
+      },
+      "502": {
+        "description": "SMTP delivery failed",
+        "content": {
+          "application/json": {
+            "schema": { "type": "object", "properties": { "error": { "type": "string" } } }
+          }
+        }
+      }
+    }
+  }
+}
