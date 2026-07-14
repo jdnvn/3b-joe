@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync, readFileSync, existsSync } from "fs";
 const today = (await Bun.stdin.text()).trim();
 console.error(`Analyzing HN screenshot for date: ${today}`);
 
-const screenshotPath = `/workflow_storage/screenshots/${today}.png`;
+const screenshotPath = `/storage/workflow-storage/screenshots/${today}.png`;
 if (!existsSync(screenshotPath)) {
   console.error(`Screenshot not found at ${screenshotPath}`);
   process.exit(1);
@@ -13,7 +13,7 @@ const imageBytes = readFileSync(screenshotPath);
 const base64Image = Buffer.from(imageBytes).toString("base64");
 console.error(`Loaded screenshot: ${base64Image.length} chars of base64`);
 
-const notesDir = "/workflow_storage/notes";
+const notesDir = "/storage/workflow-storage/notes";
 mkdirSync(notesDir, { recursive: true });
 
 // Call Anthropic Claude with vision to analyze the screenshot
