@@ -1,4 +1,4 @@
 output = true
 route = "/clm"
-route_auth = "public"
+route_auth = "tenant"
 route_type = "webpage"
