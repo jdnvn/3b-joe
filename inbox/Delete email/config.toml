@@ -1,4 +1,0 @@
-color = "red"
-output = true
-route = "/inbox-delete"
-route_type = "api"

@@ -1,4 +1,0 @@
-output = true
-route = "/clm"
-route_auth = "public"
-route_type = "webpage"

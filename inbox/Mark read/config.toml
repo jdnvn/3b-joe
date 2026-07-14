@@ -1,4 +1,0 @@
-color = "orange"
-output = true
-route = "/inbox-mark-read"
-route_type = "api"

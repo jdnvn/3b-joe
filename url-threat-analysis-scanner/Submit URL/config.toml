@@ -1,5 +1,0 @@
-color = "red"
-output = true
-route = "/submit-url"
-route_auth = "public"
-links = ["Analyze URL"]

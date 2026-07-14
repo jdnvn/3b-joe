@@ -1,4 +1,0 @@
-color = "sky"
-output = true
-route = "/inbox-api"
-route_type = "api"
