@@ -1,4 +1,4 @@
-color = "sky"
+color = "red"
 output = true
 route = "/inbox-attachment"
 route_auth = "tenant"
