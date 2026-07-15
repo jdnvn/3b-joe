@@ -1,5 +1,0 @@
-color = "green"
-route = "/blog"
-route_auth = "public"
-output = true
-links = ["API"]

@@ -1,4 +1,0 @@
-color = "blue"
-route = "/incoming"
-route_auth = "public"
-links = ["Return Bytes"]

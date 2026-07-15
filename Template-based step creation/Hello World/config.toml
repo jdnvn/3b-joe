@@ -1,4 +1,0 @@
-color = "blue"
-output = true
-route = "/hello"
-route_auth = "public"

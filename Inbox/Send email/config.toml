@@ -1,6 +1,0 @@
-color = "green"
-output = true
-route = "/send-email"
-route_auth = "space"
-route_type = "api"
-apps = [{ name = "smtp", type = "smtp" }]

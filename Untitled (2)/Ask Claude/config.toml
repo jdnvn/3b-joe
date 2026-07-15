@@ -1,2 +1,0 @@
-color = "purple"
-apps = [{ name = "anthropic", type = "anthropic" }]

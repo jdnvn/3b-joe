@@ -1,4 +1,0 @@
-color = "teal"
-route = "/notes"
-route_auth = "public"
-links = ["Browse Notes"]
