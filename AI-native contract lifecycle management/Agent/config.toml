@@ -1,4 +1,4 @@
-color = "purple"
+color = "sky"
 output = true
 route = "/clm-agent"
 route_auth = "public"
