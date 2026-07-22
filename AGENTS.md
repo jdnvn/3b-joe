@@ -116,12 +116,11 @@ Steps with a `route` are authenticated by default — omit `route_auth` and the 
 | `"sso"`           | Any external end user who can sign in against the tenant's SSO provider. No account or membership is created. Use for customer-facing pages gated to a company's SSO, not to 3B members. |
 | `"external_id"`   | Anyone with the route's unguessable id. Default for webhooks, callback URLs, and anything called by an external service. |
 | `"connector"` | Other workflows in the tenant whose calling step uses a workflow-backed connector pointing at *this* workflow. Set this on the specific routes you want to expose to other workflows after the user "exposes this workflow as a connector." |
-| `"oauth"`         | External MCP clients (claude.ai, ChatGPT connectors, Claude Code) that present an OAuth access token obtained through the consent flow. Use when publishing a workflow as an MCP server for end users to connect from their own AI client. |
 | `"public"`        | Anyone on the internet, no credential. Only when the user has explicitly asked for a truly open endpoint.    |
 
-`"space"` and `"tenant"` accept a session cookie (browser) or an `Authorization: Bearer <key>` API key (machine). `"sso"` is browser-only, sending visitors through the tenant's SSO provider (SAML or OIDC). `"external_id"` looks for the id in the `external_id` query parameter. **Don't invent the id** — write `route_auth = "external_id"` with no value and the server mints one on first save, leaving `route_auth = "external_id:abc123…"` in the file. The id stays stable across edits. `"connector"` is verified via an `X-3B-Connected-App-Auth` header the proxy injects automatically on the caller side — you never need to set the header yourself. `"oauth"` expects an `Authorization: Bearer <access token>` issued by 3B's authorization server; the client obtains it through a discovery and consent flow, and 3B strips the bearer before the step runs so it never reaches step code.
+`"space"` and `"tenant"` name who is allowed in; the credential is chosen by the client's shape. They accept a session cookie (browser), an `Authorization: Bearer <key>` API key, or an `Authorization: Bearer <access token>` issued by 3B's authorization server — external MCP clients (claude.ai, ChatGPT connectors, Claude Code) obtain one through a discovery and consent flow, which is how a workflow is published as an MCP server: pick the bar, and MCP clients connect to the route's URL with no further configuration. 3B strips the bearer before the step runs so it never reaches step code. `"sso"` is browser-only, sending visitors through the tenant's SSO provider (SAML or OIDC). `"external_id"` looks for the id in the `external_id` query parameter. **Don't invent the id** — write `route_auth = "external_id"` with no value and the server mints one on first save, leaving `route_auth = "external_id:abc123…"` in the file. The id stays stable across edits. `"connector"` is verified via an `X-3B-Connected-App-Auth` header the proxy injects automatically on the caller side — you never need to set the header yourself.
 
-`"space"`, `"tenant"`, `"sso"`, and `"oauth"` routes carry a spoof-proof `x-3b-authenticated-email` header (the IdP's email, for `"sso"`; the consenting user's email, for `"oauth"`). It's absent on `"public"` and `"external_id"` routes.
+`"space"`, `"tenant"`, and `"sso"` routes carry a spoof-proof `x-3b-authenticated-email` header (the IdP's email, for `"sso"`; the consenting user's email, when the caller presented an OAuth access token). It's absent on `"public"` and `"external_id"` routes.
 
 ```toml
 # Inbound webhook — server fills in the id on first save
@@ -327,7 +326,7 @@ For an agent that calls a model — chat or autonomous — copy the `agent` temp
 
 ## Skills (local)
 
-Reference material for specific capabilities is available at `.3b/skills/<name>.md`. Read a skill file when you need detailed guidance on the topic it covers — for example before writing a React step or building an agentic loop.
+Reference material for specific capabilities is available at `.3b/skills/<name>/SKILL.md`. Read a skill’s `SKILL.md` when you need detailed guidance on the topic it covers — for example, before writing a React step or building an agentic loop. A skill may also include referenced files under its directory; resolve those paths relative to the skill’s `SKILL.md`.
 
 ## Git
 
