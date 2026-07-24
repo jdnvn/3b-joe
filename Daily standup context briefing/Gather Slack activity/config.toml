@@ -1,0 +1,5 @@
+color = "sky"
+cron = "45 12 * * 1-5"
+links = ["Summarize (AI)"]
+timeout = 120
+connectors = [{ name = "slack", type = "slack" }]
