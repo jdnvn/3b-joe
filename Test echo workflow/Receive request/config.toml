@@ -1,0 +1,5 @@
+id = "rq8k3mw1x2ab"
+color = "red"
+route = "/echo"
+route_auth = "public"
+links = ["Echo back"]
