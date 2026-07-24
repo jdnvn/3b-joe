@@ -1,0 +1,5 @@
+id = "sql_query_01"
+color = "teal"
+route = "/query"
+route_auth = "public"
+output = true
