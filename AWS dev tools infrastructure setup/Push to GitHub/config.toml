@@ -1,0 +1,2 @@
+color = "purple"
+apps = [{ name = "github", type = "github" }]
