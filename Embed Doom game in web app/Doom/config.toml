@@ -1,0 +1,5 @@
+id = "HgU_SPyWceNV"
+color = "red"
+output = true
+route = "/doom"
+route_auth = "public"
