@@ -1,0 +1,2 @@
+color = "green"
+connectors = [{ name = "slack", type = "slack" }]
