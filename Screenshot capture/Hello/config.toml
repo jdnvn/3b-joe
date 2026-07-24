@@ -1,0 +1,4 @@
+color = "sky"
+output = true
+route = "/hello-card"
+route_type = "webpage"
