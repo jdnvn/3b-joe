@@ -1,0 +1,2 @@
+color = "green"
+apps = [{ name = "githubtoken", type = "githubtoken" }]
