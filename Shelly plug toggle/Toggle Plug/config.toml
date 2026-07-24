@@ -1,0 +1,4 @@
+color = "orange"
+route = "/toggle-plug"
+route_type = "api"
+output = true
