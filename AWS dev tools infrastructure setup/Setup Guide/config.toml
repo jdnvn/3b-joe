@@ -1,0 +1,4 @@
+color = "sky"
+output = true
+route = "/setup-guide"
+route_type = "webpage"
