@@ -1,0 +1,5 @@
+color = "blue"
+output = true
+route = "/today-events"
+route_auth = "space"
+apps = [{ name = "googlecalendar", type = "googleCalendar" }]
