@@ -1,0 +1,4 @@
+color = "purple"
+route = "/screenshot"
+route_auth = "public"
+links = ["Serve Image"]

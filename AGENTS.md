@@ -87,7 +87,7 @@ email_address = "support"                           # inbound email trigger — 
 timeout = 60                                        # execution timeout in seconds (1–300, default 45)
 retry_seconds = [1, 2, 3]                           # wait before each whole-step retry after an unsuccessful command exit
 links = ["Transform", "Notify"]                     # downstream step names this step feeds into
-apps = [{ name = "app-slug", type = "app-type" }]   # connectors (managed by tooling, not edited by hand)
+connectors = [{ name = "slug", type = "type" }]     # connectors (managed by tooling, not edited by hand)
 ```
 
 All fields except `color` are optional. Omit a field rather than setting it to an empty value. Routes must be unique within the space — pick something specific to this workflow (e.g. `/checkout-submit`, not `/submit`). `route = "/"` is the one exception, and you should reach for it rarely: it serves the step at the space’s root and acts as a catch-all for any path that doesn’t match a more specific route, so a space can have at most one root step. Only use it when the user explicitly wants a website with a homepage for their space — otherwise give the workflow its own specific route (e.g. `/checkout`) and leave the root free. Prefer short timeouts; only raise from the 45-second default for genuinely slow work like large data processing or slow external APIs.
