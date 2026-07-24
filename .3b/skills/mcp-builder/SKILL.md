@@ -1,6 +1,6 @@
 ---
 name: mcp-builder
-description: Build high-quality MCP (Model Context Protocol) servers that let an AI interact with external services through well-designed tools. Use whenever you are building an MCP server to integrate an external API or service, in either Python (FastMCP) or TypeScript (MCP SDK). When the server is deployed as a 3B workflow, authenticate its clients with the built-in oauth route auth instead of implementing the MCP OAuth handshake in the server.
+description: Build high-quality MCP (Model Context Protocol) servers that let an AI interact with external services through well-designed tools. Use whenever you are building an MCP server to integrate an external API or service, in either Python (FastMCP) or TypeScript (MCP SDK). When the server is deployed as a 3B workflow, put it behind the built-in `space` or `tenant` route auth and let the platform authenticate clients instead of implementing the MCP OAuth handshake in the server.
 ---
 
 # Building an MCP server
@@ -30,13 +30,13 @@ For each tool:
 
 ## Deploying on 3B — let the platform authenticate clients
 
-When the server runs as a 3B workflow (a step with a `route`, `route_type = "api"`), do **not** implement the MCP authorization spec — discovery, dynamic client registration, consent, or token exchange — inside the server. Set `route_auth = "oauth"` on the route and 3B handles the entire client-facing OAuth 2.1 handshake at the platform boundary: it serves the protected-resource and authorization-server metadata, registers clients, runs the consent screen, issues and verifies access tokens, and enforces them on every request.
+When the server runs as a 3B workflow (a step with a `route`, `route_type = "api"`), do **not** implement the MCP authorization spec — discovery, dynamic client registration, consent, or token exchange — inside the server. Set `route_auth = "space"` (or `"tenant"`) on the route: the `space` and `tenant` bars accept an OAuth access token as one of their credentials, so 3B handles the entire client-facing OAuth 2.1 handshake at the platform boundary — it serves the protected-resource and authorization-server metadata, registers clients, runs the consent screen, issues and verifies access tokens, and enforces them on every request.
 
 ```toml
 # Routes are unique per space — use a /<server-name>/mcp path, never a bare "/mcp"
 route = "/github/mcp"
 route_type = "api"
-route_auth = "oauth"
+route_auth = "space"
 output = true
 ```
 
