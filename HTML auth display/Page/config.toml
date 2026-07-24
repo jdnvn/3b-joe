@@ -1,0 +1,5 @@
+color = "teal"
+output = true
+route = "/page"
+route_auth = "external_id:5UoX1OXSkHe9V6oUly13g"
+route_type = "webpage"
