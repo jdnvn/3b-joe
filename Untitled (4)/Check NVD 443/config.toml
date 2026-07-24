@@ -1,0 +1,5 @@
+color = "sky"
+output = true
+route = "/check-nvd-443"
+route_type = "api"
+timeout = 20
