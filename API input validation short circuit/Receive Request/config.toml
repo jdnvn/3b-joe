@@ -1,0 +1,4 @@
+color = "blue"
+route = "/api-validate"
+route_auth = "public"
+links = ["Pass Valid", "Reject Invalid"]
