@@ -1,0 +1,4 @@
+color = "teal"
+output = true
+route = "/dashboard"
+route_auth = "public"
