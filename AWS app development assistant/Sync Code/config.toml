@@ -1,0 +1,3 @@
+color = "sky"
+links = ["Build and Push"]
+apps = [{ name = "github", type = "github" }]

@@ -1,0 +1,3 @@
+color = "purple"
+links = ["Sync Code"]
+apps = [{ name = "github", type = "github" }]

@@ -1,0 +1,5 @@
+color = "teal"
+output = true
+route = "/nimbus-cost-api"
+route_auth = "space"
+apps = [{ name = "awsrole", type = "awsRole" }]

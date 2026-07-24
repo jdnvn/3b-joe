@@ -1,0 +1,5 @@
+{
+  "dependencies": {
+    "@aws-sdk/client-cost-explorer": "^3.700.0"
+  }
+}

@@ -1,0 +1,3 @@
+color = "orange"
+links = ["Deploy"]
+apps = [{ name = "awsrole", type = "awsRole" }]

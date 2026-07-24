@@ -1,0 +1,3 @@
+color = "green"
+timeout = 300
+apps = [{ name = "awsrole", type = "awsRole" }]

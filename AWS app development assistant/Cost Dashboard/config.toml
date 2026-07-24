@@ -1,0 +1,4 @@
+color = "pink"
+route = "/nimbus-cost-dashboard"
+route_type = "webpage"
+output = true
