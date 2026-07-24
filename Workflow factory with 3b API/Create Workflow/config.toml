@@ -1,0 +1,4 @@
+color = "teal"
+route = "/create"
+route_auth = "space"
+links = ["Result"]
