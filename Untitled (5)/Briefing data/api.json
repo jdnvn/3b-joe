@@ -1,0 +1,55 @@
+{
+  "get": {
+    "summary": "Fetch the most recently built morning briefing",
+    "responses": {
+      "200": {
+        "description": "The stored briefing, or an empty marker if none has been built",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "empty": { "type": "boolean" },
+                "login": { "type": "string" },
+                "today": { "type": "string" },
+                "generatedAt": { "type": "string", "format": "date-time" },
+                "events": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "title": { "type": "string" },
+                      "start": { "type": ["string", "null"] },
+                      "end": { "type": ["string", "null"] },
+                      "allDay": { "type": "boolean" },
+                      "location": { "type": ["string", "null"] },
+                      "attendees": { "type": "integer" },
+                      "status": { "type": ["string", "null"] },
+                      "link": { "type": ["string", "null"] }
+                    }
+                  }
+                },
+                "github": {
+                  "type": "object",
+                  "properties": {
+                    "reviewRequested": { "type": "array", "items": { "type": "object" } },
+                    "myPrs": { "type": "array", "items": { "type": "object" } },
+                    "assigned": { "type": "array", "items": { "type": "object" } }
+                  }
+                },
+                "briefing": {
+                  "type": "object",
+                  "properties": {
+                    "headline": { "type": "string" },
+                    "summary": { "type": "string" },
+                    "priorities": { "type": "array", "items": { "type": "string" } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

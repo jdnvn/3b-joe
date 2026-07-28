@@ -1,0 +1,4 @@
+color = "sky"
+route = "/briefing"
+route_type = "webpage"
+output = true

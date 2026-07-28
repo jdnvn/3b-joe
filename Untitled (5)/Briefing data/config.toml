@@ -1,0 +1,4 @@
+color = "teal"
+route = "/briefing-data"
+route_type = "api"
+output = true

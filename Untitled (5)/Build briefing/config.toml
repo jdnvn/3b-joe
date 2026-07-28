@@ -1,0 +1,4 @@
+color = "purple"
+cron = "0 12 * * *"
+connectors = [{ name = "joe-google-calendar", type = "googleCalendar" }, { name = "tineseng-github-oauth", type = "github" }, { name = "anthropic-rosie", type = "anthropic" }]
+timeout = 180

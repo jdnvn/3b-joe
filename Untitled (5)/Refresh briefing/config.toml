@@ -1,0 +1,5 @@
+color = "orange"
+route = "/briefing-refresh"
+route_type = "api"
+output = true
+links = ["Build briefing"]

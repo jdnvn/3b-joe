@@ -1,0 +1,18 @@
+{
+  "post": {
+    "summary": "Trigger a rebuild of the morning briefing",
+    "responses": {
+      "202": {
+        "description": "Rebuild queued",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": { "queued": { "type": "boolean" } }
+            }
+          }
+        }
+      }
+    }
+  }
+}
