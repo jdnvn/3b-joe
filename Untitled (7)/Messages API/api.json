@@ -1,0 +1,83 @@
+{
+  "get": {
+    "summary": "List recent PictoChat messages",
+    "responses": {
+      "200": {
+        "description": "Up to 40 most recent messages, oldest first",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "messages": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": { "type": "string" },
+                      "nickname": { "type": "string" },
+                      "text": { "type": "string" },
+                      "image": { "type": "string", "description": "PNG data URI" },
+                      "at": { "type": "string", "format": "date-time" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "post": {
+    "summary": "Post a drawing to the room",
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "type": "object",
+            "required": ["image"],
+            "properties": {
+              "nickname": { "type": "string", "maxLength": 12 },
+              "text": { "type": "string", "maxLength": 140 },
+              "image": { "type": "string", "description": "PNG data URI, under 400KB" }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "description": "Message stored",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "message": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string" },
+                    "nickname": { "type": "string" },
+                    "text": { "type": "string" },
+                    "image": { "type": "string" },
+                    "at": { "type": "string", "format": "date-time" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid image payload",
+        "content": {
+          "application/json": {
+            "schema": { "type": "object", "properties": { "error": { "type": "string" } } }
+          }
+        }
+      }
+    }
+  }
+}
