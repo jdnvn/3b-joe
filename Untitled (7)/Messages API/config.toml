@@ -1,0 +1,5 @@
+color = "teal"
+output = true
+route = "/pictochat-messages"
+route_type = "api"
+timeout = 30
