@@ -1,0 +1,50 @@
+{
+  "post": {
+    "summary": "Compute a simple arithmetic result",
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "type": "object",
+            "required": ["a", "b", "op"],
+            "properties": {
+              "a": { "type": "number" },
+              "b": { "type": "number" },
+              "op": { "type": "string", "enum": ["add", "subtract", "multiply", "divide"] }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "description": "Computed result",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "a": { "type": "number" },
+                "b": { "type": "number" },
+                "op": { "type": "string" },
+                "result": { "type": "number" }
+              }
+            }
+          }
+        }
+      },
+      "400": {
+        "description": "Invalid request body",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": { "error": { "type": "string" } }
+            }
+          }
+        }
+      }
+    }
+  }
+}
