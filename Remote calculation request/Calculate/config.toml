@@ -1,1 +1,2 @@
 color = "teal"
+connectors = [{ name = "joe-3b-live", type = "apiKey" }, { name = "api-key", type = "apiKey" }]

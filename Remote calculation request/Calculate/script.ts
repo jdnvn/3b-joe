@@ -1,4 +1,4 @@
-const response = await fetch("https://joe.3b.live/calculate?branch=v-_ouE5kzGmH", {
+const response = await fetch("https://joe.3b.live/calculate", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify({ a: 6, b: 7, op: "multiply" }),
