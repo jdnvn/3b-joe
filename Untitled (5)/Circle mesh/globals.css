@@ -1,0 +1,62 @@
+@import "tailwindcss";
+@source "./*.tsx";
+
+:root {
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+
+  --text-primary: light-dark(#0d0d17, #fcf9f5);
+  --surface-primary: light-dark(#ffffff, #181420);
+  --border-alpha: light-dark(rgba(13, 13, 23, 0.1), rgba(252, 249, 245, 0.08));
+  --elevation-low:
+    0 6px 12px 0 rgba(13, 13, 23, 0.04), 0 1px 3px 0 rgba(13, 13, 23, 0.05),
+    0 1px 0 0 rgba(13, 13, 23, 0.02);
+
+  --red-200: light-dark(#ffe5e0, #3f1918);
+  --red-400: light-dark(#ffd1cb, #b02727);
+  --red-600: light-dark(#f04e49, #f04e49);
+  --red-800: light-dark(#b02727, #ffd1cb);
+  --red-1000: light-dark(#3f1918, #ffe5e0);
+
+  --orange-200: light-dark(#ffe9dd, #3e1f14);
+  --orange-400: light-dark(#ffd9c6, #ad4900);
+  --orange-600: light-dark(#f27324, #f27324);
+  --orange-800: light-dark(#ad4900, #ffd9c6);
+  --orange-1000: light-dark(#3e1f14, #ffe9dd);
+
+  --green-200: light-dark(#e4eee7, #032d20);
+  --green-400: light-dark(#cae4d4, #006d4b);
+  --green-600: light-dark(#00a370, #00a370);
+  --green-800: light-dark(#006d4b, #cae4d4);
+  --green-1000: light-dark(#032d20, #e4eee7);
+
+  --teal-200: light-dark(#ddf1ed, #032d31);
+  --teal-400: light-dark(#bee9e4, #007472);
+  --teal-600: light-dark(#00a9a2, #00a9a2);
+  --teal-800: light-dark(#007472, #bee9e4);
+  --teal-1000: light-dark(#032d31, #ddf1ed);
+
+  --purple-200: light-dark(#ece8fd, #2a1b49);
+  --purple-400: light-dark(#ded8ff, #6741bf);
+  --purple-600: light-dark(#9274f4, #9274f4);
+  --purple-800: light-dark(#6741bf, #ded8ff);
+  --purple-1000: light-dark(#2a1b49, #ece8fd);
+
+  --pink-200: light-dark(#ffe4ee, #3e192a);
+  --pink-400: light-dark(#ffd1e3, #ad2a71);
+  --pink-600: light-dark(#ed52a6, #ed52a6);
+  --pink-800: light-dark(#ad2a71, #ffd1e3);
+  --pink-1000: light-dark(#3e192a, #ffe4ee);
+
+  --sky-200: light-dark(#e3edf1, #10283b);
+  --sky-400: light-dark(#cae2ed, #00688d);
+  --sky-600: light-dark(#009bca, #009bca);
+  --sky-800: light-dark(#00688d, #cae2ed);
+  --sky-1000: light-dark(#10283b, #e3edf1);
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--surface-primary);
+  color: var(--text-primary);
+}
