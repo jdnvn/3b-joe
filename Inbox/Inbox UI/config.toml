@@ -1,0 +1,5 @@
+color = "teal"
+output = true
+route = "/inbox"
+route_type = "webpage"
+route_auth = "tenant"

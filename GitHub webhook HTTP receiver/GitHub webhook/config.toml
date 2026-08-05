@@ -1,0 +1,4 @@
+id = "ghwh8k3m1x9q"
+color = "purple"
+route = "/github-webhook"
+route_auth = "public"
