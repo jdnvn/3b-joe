@@ -1,0 +1,4 @@
+color = "purple"
+links = ["Deliver DM"]
+connectors = [{ name = "anthropic-rosie", type = "anthropic" }]
+timeout = 120
