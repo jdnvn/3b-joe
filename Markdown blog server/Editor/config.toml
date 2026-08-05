@@ -1,0 +1,5 @@
+color = "purple"
+route = "/blog-admin"
+route_auth = "space"
+route_type = "webpage"
+output = true

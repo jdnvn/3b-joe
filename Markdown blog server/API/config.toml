@@ -1,0 +1,6 @@
+color = "teal"
+route = "/blog-data"
+route_auth = "space"
+output = true
+timeout = 10
+route_type = "api"

@@ -1,0 +1,5 @@
+color = "green"
+route = "/blog-site"
+route_auth = "space"
+output = true
+route_type = "webpage"
