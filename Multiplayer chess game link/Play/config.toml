@@ -1,0 +1,4 @@
+color = "purple"
+route = "/games/play"
+route_auth = "public"
+output = true
