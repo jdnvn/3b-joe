@@ -1,0 +1,5 @@
+color = "orange"
+output = true
+route = "/clm-og.svg"
+route_auth = "public"
+route_type = "other"
