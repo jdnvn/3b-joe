@@ -1,0 +1,5 @@
+color = "green"
+route = "/games/create"
+route_auth = "public"
+output = true
+timeout = 10
