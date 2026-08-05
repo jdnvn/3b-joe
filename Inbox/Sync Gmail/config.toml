@@ -1,0 +1,6 @@
+color = "purple"
+output = true
+route = "/inbox-sync"
+route_auth = "space"
+route_type = "api"
+apps = [{ name = "imap", type = "imap" }]
