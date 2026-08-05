@@ -1,0 +1,3 @@
+color = "amber"
+cron = "0 9 * * *"
+links = ["Analyze Trends"]

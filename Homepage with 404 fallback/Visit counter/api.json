@@ -1,0 +1,8 @@
+{
+  "get": {
+    "summary": "Increment and return the visitor count",
+    "responses": {
+      "200": { "description": "New total", "content": { "application/json": { "schema": { "type": "object", "properties": { "count": { "type": "integer" } } } } } }
+    }
+  }
+}
