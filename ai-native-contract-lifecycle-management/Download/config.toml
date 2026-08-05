@@ -1,6 +1,6 @@
 color = "green"
 output = true
 route = "/clm-download"
-route_auth = "public"
+route_auth = "tenant"
 route_type = "other"
 timeout = 60
