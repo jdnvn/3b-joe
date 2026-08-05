@@ -1,0 +1,5 @@
+color = "teal"
+route = "/games/api"
+route_auth = "public"
+output = true
+timeout = 10

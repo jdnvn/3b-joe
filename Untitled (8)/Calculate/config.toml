@@ -1,0 +1,5 @@
+color = "sky"
+output = true
+route = "/calculate"
+route_auth = "public"
+route_type = "api"

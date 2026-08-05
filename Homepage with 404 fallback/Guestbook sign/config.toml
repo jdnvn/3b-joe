@@ -1,0 +1,4 @@
+color = "green"
+output = true
+route = "/guestbook/sign"
+route_type = "api"
