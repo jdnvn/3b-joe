@@ -1,0 +1,6 @@
+color = "green"
+output = true
+route = "/clm-download"
+route_auth = "public"
+route_type = "other"
+timeout = 60
