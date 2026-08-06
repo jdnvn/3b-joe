@@ -1,0 +1,5 @@
+color = "orange"
+output = true
+route = "/store"
+route_type = "webpage"
+route_auth = "public"

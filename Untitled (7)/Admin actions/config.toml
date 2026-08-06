@@ -1,0 +1,5 @@
+color = "red"
+output = true
+route = "/store-admin-api"
+route_type = "api"
+route_auth = "space"
