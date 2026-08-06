@@ -1,0 +1,81 @@
+{
+  "get": {
+    "summary": "Read the public catalogue, or one order summary",
+    "parameters": [
+      {
+        "name": "order",
+        "in": "query",
+        "required": false,
+        "description": "Stripe Checkout session id. When present, returns that order instead of the catalogue.",
+        "schema": { "type": "string" }
+      }
+    ],
+    "responses": {
+      "200": {
+        "description": "Catalogue, or the requested order",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "currency": { "type": "string" },
+                "freeShippingThreshold": { "type": "integer" },
+                "products": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": { "type": "string" },
+                      "name": { "type": "string" },
+                      "tagline": { "type": "string" },
+                      "description": { "type": "string" },
+                      "price_cents": { "type": "integer" },
+                      "accent": { "type": "string" },
+                      "motif": { "type": "string" },
+                      "variants": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "string" },
+                            "label": { "type": "string" },
+                            "stock": { "type": "integer" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "order": {
+                  "type": "object",
+                  "properties": {
+                    "session_id": { "type": "string" },
+                    "customer_name": { "type": ["string", "null"] },
+                    "amount_total": { "type": "integer" },
+                    "currency": { "type": "string" },
+                    "status": { "type": "string" },
+                    "tracking": { "type": ["string", "null"] },
+                    "created_at": { "type": "string", "format": "date-time" },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "product_name": { "type": "string" },
+                          "variant_label": { "type": "string" },
+                          "quantity": { "type": "integer" },
+                          "unit_amount": { "type": "integer" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "404": { "description": "No order recorded for that session id" }
+    }
+  }
+}

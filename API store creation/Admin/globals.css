@@ -1,0 +1,47 @@
+@import url("https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Mono:wght@400;500;600&display=swap");
+@import "tailwindcss";
+@import "tw-animate-css";
+@source "./*.tsx";
+
+@theme {
+  --font-display: "Archivo Black", Impact, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --color-paper: #f2f0ea;
+  --color-ink: #0c0c0c;
+  --color-volt: #1f3bff;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+  background-image: linear-gradient(rgba(12, 12, 12, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(12, 12, 12, 0.05) 1px, transparent 1px);
+  background-size: 32px 32px;
+  -webkit-font-smoothing: antialiased;
+}
+
+.hard {
+  box-shadow: 6px 6px 0 var(--color-ink);
+}
+
+.hard-sm {
+  box-shadow: 3px 3px 0 var(--color-ink);
+}
+
+.marquee {
+  animation: slide 26s linear infinite;
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}

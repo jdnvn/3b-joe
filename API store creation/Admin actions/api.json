@@ -1,0 +1,52 @@
+{
+  "get": {
+    "summary": "Read the full admin snapshot: totals, stock levels and recent orders",
+    "responses": {
+      "200": {
+        "description": "Dashboard snapshot",
+        "content": { "application/json": { "schema": { "type": "object" } } }
+      }
+    }
+  },
+  "post": {
+    "summary": "Mark an order shipped, or set a variant's stock level",
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["action", "sessionId"],
+                "properties": {
+                  "action": { "const": "fulfil" },
+                  "sessionId": { "type": "string" },
+                  "tracking": { "type": "string" }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["action", "variantId", "stock"],
+                "properties": {
+                  "action": { "const": "restock" },
+                  "variantId": { "type": "string" },
+                  "stock": { "type": "integer", "minimum": 0, "maximum": 100000 }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "description": "Action applied; returns the refreshed snapshot",
+        "content": { "application/json": { "schema": { "type": "object" } } }
+      },
+      "400": { "description": "Unknown action or invalid parameters" },
+      "404": { "description": "No such variant" },
+      "409": { "description": "Order is not awaiting fulfilment" }
+    }
+  }
+}

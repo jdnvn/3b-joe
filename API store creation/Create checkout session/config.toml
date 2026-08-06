@@ -1,0 +1,6 @@
+color = "green"
+output = true
+route = "/store-checkout"
+route_auth = "public"
+route_type = "api"
+connectors = [{ name = "stripe", type = "stripe" }]

@@ -1,0 +1,6 @@
+color = "purple"
+output = true
+route = "/store-stripe-events"
+route_auth = "external_id:5ejR0d-Ggv78sdAenpOn9"
+route_type = "webhook"
+connectors = [{ name = "stripe", type = "stripe" }]

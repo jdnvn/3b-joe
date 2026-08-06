@@ -1,0 +1,5 @@
+color = "red"
+output = true
+route = "/store-admin"
+route_type = "webpage"
+route_auth = "space"

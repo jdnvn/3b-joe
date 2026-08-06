@@ -1,0 +1,6 @@
+color = "teal"
+output = true
+route = "/store-data"
+route_type = "api"
+route_auth = "public"
+timeout = 30
