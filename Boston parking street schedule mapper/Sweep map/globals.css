@@ -1,0 +1,13 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@source "./*.tsx";
+
+@theme {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+}
+
+html, body { background: #0a0d12; }
+.maplibregl-ctrl-attrib { font-size: 10px; }
+.maplibregl-ctrl-group { background: rgba(13, 17, 23, 0.85) !important; border: 1px solid rgba(255,255,255,0.1); }
+.maplibregl-ctrl-group button + button { border-top-color: rgba(255,255,255,0.1); }
+.maplibregl-ctrl-group button span { filter: invert(1); }

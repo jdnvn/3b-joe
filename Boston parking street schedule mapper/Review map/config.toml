@@ -1,0 +1,6 @@
+color = "orange"
+output = true
+route = "/sweep-review"
+route_auth = "space"
+route_type = "webpage"
+timeout = 30

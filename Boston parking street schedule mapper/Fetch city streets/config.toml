@@ -1,0 +1,4 @@
+color = "orange"
+cron = "0 6 * * 1"
+timeout = 300
+links = ["Match schedules to blocks"]

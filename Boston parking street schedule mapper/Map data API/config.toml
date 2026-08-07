@@ -1,0 +1,6 @@
+color = "teal"
+output = true
+route = "/sweep-data"
+route_auth = "public"
+route_type = "api"
+timeout = 30
