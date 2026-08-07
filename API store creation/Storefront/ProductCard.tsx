@@ -1,5 +1,5 @@
-import { useState } from "react";
-import Motif from "./Motif";
+import { useMemo, useState } from "react";
+import Shirt from "./Shirt";
 import { money, type Product } from "./store";
 
 export default function ProductCard({
@@ -9,65 +9,104 @@ export default function ProductCard({
   product: Product;
   onAdd: (variantId: string) => void;
 }) {
-  const available = product.variants.filter((variant) => variant.stock > 0);
-  const [selected, setSelected] = useState(available[0]?.id ?? "");
-  const soldOut = available.length === 0;
+  const colors = useMemo(
+    () =>
+      Array.from(
+        new Map(
+          product.variants.map((variant) => [
+            variant.color_name,
+            { name: variant.color_name, hex: variant.color_hex, ink: variant.ink_hex },
+          ]),
+        ).values(),
+      ),
+    [product.variants],
+  );
+  const initialColor =
+    colors.find((color) => color.hex.toLowerCase() === product.accent.toLowerCase())?.name ??
+    colors[0]?.name ??
+    "";
+  const [color, setColor] = useState(initialColor);
+  const [size, setSize] = useState("S");
+
+  const chosen = product.variants.find(
+    (variant) => variant.color_name === color && variant.label === size,
+  );
+  const selectedColor = colors.find((option) => option.name === color) ?? colors[0];
+  const unavailable = !chosen?.available;
 
   return (
-    <article className="hard flex flex-col border-2 border-ink bg-paper">
-      <div className="relative aspect-4/3 overflow-hidden border-b-2 border-ink bg-white">
-        <Motif motif={product.motif} accent={product.accent} />
-        <div className="absolute inset-x-0 bottom-0 p-4">
-          <span className="bg-ink px-2 py-1 font-mono text-[10px] tracking-[0.18em] uppercase text-paper">
-            {product.tagline}
-          </span>
-        </div>
-        {soldOut && (
-          <div className="absolute inset-0 flex items-center justify-center bg-paper/85">
-            <span className="border-2 border-ink px-4 py-2 font-display text-lg">SOLD OUT</span>
-          </div>
-        )}
+    <article className="reveal group flex flex-col">
+      <div className="relative aspect-square overflow-hidden bg-card transition-all duration-300 ease-out group-hover:z-10 group-hover:scale-[1.055] group-hover:shadow-[0_18px_50px_rgba(20,19,15,0.14)]">
+        <Shirt
+          product={product}
+          color={selectedColor?.hex}
+          colorName={selectedColor?.name}
+          ink={selectedColor?.ink}
+        />
+        <span className="absolute right-3 bottom-3 translate-y-1 font-mono text-[10px] text-muted opacity-0 transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100">
+          preview
+        </span>
       </div>
 
-      <div className="flex flex-1 flex-col p-5">
-        <div className="flex items-start justify-between gap-4">
-          <h3 className="font-display text-xl leading-tight uppercase">{product.name}</h3>
-          <span className="font-display text-xl whitespace-nowrap">{money(product.price_cents)}</span>
-        </div>
-        <p className="mt-3 text-[13px] leading-relaxed text-ink/70">{product.description}</p>
+      <h3 className="mt-6 text-[15px] leading-snug font-medium">{product.name}</h3>
+      <p className="mt-1 text-[13px] text-muted">{product.tagline}</p>
+      <p className="mt-3 text-[12px] leading-relaxed text-ink/65">{product.description}</p>
 
-        <div className="mt-5 flex flex-wrap gap-2">
-          {product.variants.map((variant) => {
-            const disabled = variant.stock === 0;
-            const active = variant.id === selected;
+      <div className="mt-5">
+        <p className="font-mono text-[10px] text-muted">color · {color}</p>
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          {colors.map((option) => {
+            const active = option.name === color;
             return (
               <button
-                key={variant.id}
+                key={option.name}
                 type="button"
-                disabled={disabled}
-                onClick={() => setSelected(variant.id)}
-                className={`border-2 border-ink px-3 py-1 font-mono text-[11px] tracking-[0.14em] uppercase transition ${
-                  active ? "bg-ink text-paper" : "bg-paper hover:bg-ink/10"
-                } ${disabled ? "cursor-not-allowed opacity-30 line-through" : ""}`}
-              >
-                {variant.label}
-                {!disabled && variant.stock <= 5 && (
-                  <span className={active ? "ml-2 text-white" : "ml-2 text-volt"}>{variant.stock}</span>
-                )}
-              </button>
+                aria-label={option.name}
+                title={option.name}
+                onClick={() => setColor(option.name)}
+                className={`h-5 w-5 rounded-full border transition hover:scale-110 ${
+                  active ? "border-ink ring-2 ring-ink/15 ring-offset-2 ring-offset-paper" : "border-rule"
+                }`}
+                style={{ backgroundColor: option.hex }}
+              />
             );
           })}
         </div>
+      </div>
 
-        <div className="flex-1" />
+      <div className="mt-5 flex flex-wrap items-center gap-1.5">
+        {["S", "M", "L", "XL", "2XL"].map((label) => {
+          const variant = product.variants.find(
+            (candidate) => candidate.color_name === color && candidate.label === label,
+          );
+          const active = label === size;
+          return (
+            <button
+              key={label}
+              type="button"
+              disabled={!variant?.available}
+              onClick={() => setSize(label)}
+              className={`min-w-9 border px-2 py-1 font-mono text-[10px] transition ${
+                active
+                  ? "border-ink bg-ink text-paper"
+                  : "border-rule text-muted hover:border-ink hover:text-ink"
+              } ${variant?.available ? "" : "cursor-not-allowed line-through opacity-40"}`}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </div>
 
+      <div className="mt-5 flex items-center justify-between gap-4 border-t border-rule pt-4 font-mono text-[11px] whitespace-nowrap">
+        <span>{money(chosen?.price_cents ?? product.price_cents)}</span>
         <button
           type="button"
-          disabled={soldOut || !selected}
-          onClick={() => onAdd(selected)}
-          className="hard-sm mt-6 border-2 border-ink bg-volt px-4 py-3 font-display text-sm tracking-wide text-paper uppercase transition hover:bg-ink disabled:cursor-not-allowed disabled:bg-ink/20 disabled:text-ink/40 disabled:shadow-none"
+          disabled={unavailable || !chosen}
+          onClick={() => chosen && onAdd(chosen.id)}
+          className="text-accent underline decoration-accent/30 underline-offset-4 transition hover:decoration-accent disabled:text-muted disabled:no-underline"
         >
-          {soldOut ? "Out of stock" : "Add to cart"}
+          {unavailable ? "unavailable" : "add to cart"}
         </button>
       </div>
     </article>

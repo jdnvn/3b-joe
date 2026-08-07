@@ -3,4 +3,5 @@ output = true
 route = "/store-stripe-events"
 route_auth = "external_id:5ejR0d-Ggv78sdAenpOn9"
 route_type = "webhook"
+links = ["Submit to Printful"]
 connectors = [{ name = "stripe", type = "stripe" }]

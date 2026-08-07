@@ -1,6 +1,6 @@
 {
   "get": {
-    "summary": "Read the full admin snapshot: totals, stock levels and recent orders",
+    "summary": "Read the full admin snapshot: totals, catalogue availability and recent orders",
     "responses": {
       "200": {
         "description": "Dashboard snapshot",
@@ -9,7 +9,7 @@
     }
   },
   "post": {
-    "summary": "Mark an order shipped, or set a variant's stock level",
+    "summary": "Mark an order shipped, switch a variant on or off, or resubmit an order to Printful",
     "requestBody": {
       "required": true,
       "content": {
@@ -27,11 +27,19 @@
               },
               {
                 "type": "object",
-                "required": ["action", "variantId", "stock"],
+                "required": ["action", "variantId", "available"],
                 "properties": {
-                  "action": { "const": "restock" },
+                  "action": { "const": "availability" },
                   "variantId": { "type": "string" },
-                  "stock": { "type": "integer", "minimum": 0, "maximum": 100000 }
+                  "available": { "type": "boolean" }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["action", "sessionId"],
+                "properties": {
+                  "action": { "const": "resubmit" },
+                  "sessionId": { "type": "string" }
                 }
               }
             ]
@@ -45,7 +53,7 @@
         "content": { "application/json": { "schema": { "type": "object" } } }
       },
       "400": { "description": "Unknown action or invalid parameters" },
-      "404": { "description": "No such variant" },
+      "404": { "description": "No such variant or order" },
       "409": { "description": "Order is not awaiting fulfilment" }
     }
   }

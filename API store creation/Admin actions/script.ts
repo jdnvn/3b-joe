@@ -2,10 +2,9 @@ import { Database } from "bun:sqlite";
 
 const raw = await Bun.stdin.text();
 const requestLine = raw.slice(0, raw.indexOf("\r\n"));
-const [method = "GET", target = "/"] = requestLine.split(" ");
+const [method = "GET"] = requestLine.split(" ");
 const separator = raw.indexOf("\r\n\r\n");
 const body = separator === -1 ? "" : raw.slice(separator + 4);
-const url = new URL(target, "http://store.local");
 
 function respond(status: string, payload: unknown): never {
   const json = JSON.stringify(payload);
@@ -35,13 +34,18 @@ type OrderRow = {
   tracking: string | null;
   created_at: string;
   fulfilled_at: string | null;
+  printful_order_id: string | null;
+  printful_status: string | null;
+  printful_error: string | null;
+  printful_synced_at: string | null;
 };
 
 function snapshot() {
   const orders = db
     .query<OrderRow, []>(
       `SELECT session_id, email, customer_name, address, amount_total, currency, status,
-              tracking, created_at, fulfilled_at
+              tracking, created_at, fulfilled_at, printful_order_id, printful_status,
+              printful_error, printful_synced_at
        FROM orders ORDER BY created_at DESC LIMIT 200`,
     )
     .all();
@@ -62,26 +66,41 @@ function snapshot() {
     )
     .all();
 
-  const stock = db
-    .query<{ id: string; label: string; sku: string; stock: number; product: string }, []>(
-      `SELECT v.id, v.label, v.sku, v.stock, p.name AS product
+  const catalogue = db
+    .query<
+      {
+        id: string;
+        label: string;
+        sku: string;
+        available: number;
+        price_cents: number;
+        printful_variant_id: number | null;
+        product: string;
+      },
+      []
+    >(
+      `SELECT v.id, v.label, v.sku, v.available, v.price_cents, v.printful_variant_id,
+              p.name AS product
        FROM variants v JOIN products p ON p.id = v.product_id
+       WHERE p.active = 1
        ORDER BY p.position, v.position`,
     )
     .all();
 
   const totals = db
-    .query<{ revenue: number; paid: number; awaiting: number }, []>(
+    .query<{ revenue: number; paid: number; printing: number; failed: number }, []>(
       `SELECT COALESCE(SUM(amount_total), 0) AS revenue,
               COUNT(*) AS paid,
-              COALESCE(SUM(CASE WHEN status = 'paid' THEN 1 ELSE 0 END), 0) AS awaiting
+              COALESCE(SUM(CASE WHEN printful_order_id IS NOT NULL THEN 1 ELSE 0 END), 0) AS printing,
+              COALESCE(SUM(CASE WHEN printful_status = 'failed' OR printful_order_id IS NULL
+                                THEN 1 ELSE 0 END), 0) AS failed
        FROM orders`,
     )
     .get()!;
 
   return {
     totals,
-    stock,
+    catalogue,
     orders: orders.map((order) => ({
       ...order,
       address: order.address ? (JSON.parse(order.address) as Record<string, string | null>) : null,
@@ -101,7 +120,13 @@ if (method !== "POST") {
   respond("405 Method Not Allowed", { error: "Use GET or POST" });
 }
 
-let action: { action?: string; sessionId?: string; tracking?: string; variantId?: string; stock?: number };
+let action: {
+  action?: string;
+  sessionId?: string;
+  tracking?: string;
+  variantId?: string;
+  available?: boolean;
+};
 try {
   action = JSON.parse(body || "{}");
 } catch {
@@ -110,6 +135,7 @@ try {
 }
 
 const actor = /^x-3b-authenticated-email:\s*(.+)$/im.exec(raw)?.[1]?.trim() ?? "unknown";
+const host = /^host:\s*(.+)$/im.exec(raw)?.[1]?.trim() ?? "";
 
 if (action.action === "fulfil") {
   if (!action.sessionId) {
@@ -132,24 +158,47 @@ if (action.action === "fulfil") {
     respond("409 Conflict", { error: "Order is not awaiting fulfilment" });
   }
   console.error(`${actor} marked ${action.sessionId} fulfilled`);
-} else if (action.action === "restock") {
-  const level = Number(action.stock);
-  if (!action.variantId || !Number.isInteger(level) || level < 0 || level > 100000) {
+} else if (action.action === "availability") {
+  if (!action.variantId || typeof action.available !== "boolean") {
     db.close();
-    respond("400 Bad Request", { error: "variantId and a stock level from 0 to 100000 are required" });
+    respond("400 Bad Request", { error: "variantId and a boolean available are required" });
   }
   const changes = db
-    .prepare(`UPDATE variants SET stock = $stock WHERE id = $variant`)
-    .run({ $stock: level, $variant: action.variantId });
+    .prepare(`UPDATE variants SET available = $available WHERE id = $variant`)
+    .run({ $available: action.available ? 1 : 0, $variant: action.variantId });
 
   if (changes.changes === 0) {
     db.close();
     respond("404 Not Found", { error: "No such variant" });
   }
-  console.error(`${actor} set ${action.variantId} stock to ${level}`);
+  console.error(`${actor} set ${action.variantId} available=${action.available}`);
+} else if (action.action === "resubmit") {
+  const order = db
+    .query<{ session_id: string }, [string]>(`SELECT session_id FROM orders WHERE session_id = ?`)
+    .get(action.sessionId ?? "");
+  if (!order) {
+    db.close();
+    respond("404 Not Found", { error: "No such order" });
+  }
+  db.prepare(
+    `UPDATE orders SET printful_status = 'submitting', printful_error = NULL WHERE session_id = ?`,
+  ).run(order.session_id);
+  console.error(`${actor} asked for ${order.session_id} to be resubmitted to Printful`);
+
+  // Submit to Printful is linked downstream and reads these fields out of this response body.
+  const payload = snapshot();
+  db.close();
+  respond("200 OK", {
+    ...payload,
+    sessionId: order.session_id,
+    resubmit: true,
+    origin: `https://${host}`,
+  });
 } else {
   db.close();
-  respond("400 Bad Request", { error: "action must be 'fulfil' or 'restock'" });
+  respond("400 Bad Request", {
+    error: "action must be 'fulfil', 'availability' or 'resubmit'",
+  });
 }
 
 const payload = snapshot();

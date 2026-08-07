@@ -1,4 +1,12 @@
-export type Variant = { id: string; label: string; stock: number };
+export type Variant = {
+  id: string;
+  label: string;
+  available: boolean;
+  price_cents: number;
+  color_name: string;
+  color_hex: string;
+  ink_hex: string;
+};
 
 export type Product = {
   id: string;
@@ -7,7 +15,9 @@ export type Product = {
   description: string;
   price_cents: number;
   accent: string;
-  motif: string;
+  garment: string;
+  print_design: string;
+  print_digest: string;
   variants: Variant[];
 };
 

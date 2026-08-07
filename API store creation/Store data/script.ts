@@ -65,18 +65,34 @@ const products = db
       description: string;
       price_cents: number;
       accent: string;
-      motif: string;
+      garment: string;
+      print_design: string;
+      print_digest: string;
     },
     []
   >(
-    `SELECT id, name, tagline, description, price_cents, accent, motif
+    `SELECT id, name, tagline, description, price_cents, accent, garment, print_design, print_digest
      FROM products WHERE active = 1 ORDER BY position`,
   )
   .all();
 
 const variants = db
-  .query<{ id: string; product_id: string; label: string; stock: number }, []>(
-    `SELECT id, product_id, label, stock FROM variants ORDER BY product_id, position`,
+  .query<
+    {
+      id: string;
+      product_id: string;
+      label: string;
+      available: number;
+      price_cents: number;
+      color_name: string;
+      color_hex: string;
+      ink_hex: string;
+    },
+    []
+  >(
+    `SELECT id, product_id, label, available, price_cents, color_name, color_hex, ink_hex
+     FROM variants
+     WHERE printful_variant_id IS NOT NULL ORDER BY product_id, position`,
   )
   .all();
 
@@ -89,6 +105,14 @@ respond("200 OK", {
     ...product,
     variants: variants
       .filter((variant) => variant.product_id === product.id)
-      .map(({ id, label, stock }) => ({ id, label, stock })),
+      .map(({ id, label, available, price_cents, color_name, color_hex, ink_hex }) => ({
+        id,
+        label,
+        available: available === 1,
+        price_cents,
+        color_name,
+        color_hex,
+        ink_hex,
+      })),
   })),
 });

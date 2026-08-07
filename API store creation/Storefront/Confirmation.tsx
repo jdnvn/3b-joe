@@ -44,49 +44,51 @@ export default function Confirmation({ sessionId }: { sessionId: string | null }
   }, [sessionId]);
 
   return (
-    <div className="mx-auto max-w-2xl px-6 py-20">
+    <div className="mx-auto max-w-2xl px-8 py-24">
       <title>Order confirmed — Monospace Supply Co.</title>
-      <p className="font-mono text-[11px] tracking-[0.3em] uppercase text-volt">Payment received</p>
-      <h1 className="mt-4 font-display text-5xl leading-none uppercase">Thank you</h1>
-      <p className="mt-5 text-sm leading-relaxed text-ink/70">
-        Your card has been charged and Stripe has emailed a receipt. We pack orders on weekday
-        mornings — you'll hear from us again when yours ships.
+
+      <p className="font-mono text-[11px] text-muted">order confirmed</p>
+      <h1 className="mt-5 text-5xl leading-[1.05] font-medium tracking-[-0.03em]">thank you</h1>
+      <p className="mt-6 max-w-md text-[15px] leading-relaxed text-muted">
+        Your shirt goes to the printer straight away — it is made to order, then posted directly to
+        you.
       </p>
 
-      <div className="hard mt-10 border-2 border-ink bg-white p-6">
-        {state === "loading" && <p className="text-sm text-ink/50">Fetching your order…</p>}
+      <div className="mt-14 border-t border-rule pt-8">
+        {state === "loading" && (
+          <p className="font-mono text-[12px] text-muted">Fetching your order…</p>
+        )}
         {state === "pending" && (
-          <p className="text-sm leading-relaxed text-ink/60">
-            The payment went through. This summary is still syncing from Stripe — the receipt in your
-            inbox has the full details.
+          <p className="text-[14px] leading-relaxed text-muted">
+            Your order is confirmed. The item summary is still syncing — your receipt has the full
+            details.
           </p>
         )}
         {state === "ready" && order && (
           <>
-            <p className="font-mono text-[10px] tracking-[0.24em] uppercase text-ink/45">
-              Order {order.session_id.slice(-12)}
-            </p>
-            <ul className="mt-4 divide-y divide-ink/10">
+            <p className="font-mono text-[11px] text-muted">Order {order.session_id.slice(-12)}</p>
+            <ul className="mt-6">
               {order.items.map((item, index) => (
-                <li key={index} className="flex items-baseline justify-between gap-4 py-3">
-                  <span className="text-sm">
+                <li
+                  key={index}
+                  className="flex items-baseline justify-between gap-4 border-b border-rule py-4"
+                >
+                  <span className="text-[14px]">
                     {item.product_name}
-                    <span className="text-ink/45">
+                    <span className="text-muted">
                       {" "}
                       · {item.variant_label} × {item.quantity}
                     </span>
                   </span>
-                  <span className="font-display text-sm">
+                  <span className="font-mono text-[12px]">
                     {money(item.unit_amount * item.quantity)}
                   </span>
                 </li>
               ))}
             </ul>
-            <div className="mt-4 flex items-baseline justify-between border-t-2 border-ink pt-4">
-              <span className="font-mono text-[11px] tracking-[0.22em] uppercase text-ink/55">
-                Total paid
-              </span>
-              <span className="font-display text-2xl">{money(order.amount_total)}</span>
+            <div className="mt-6 flex items-baseline justify-between">
+              <span className="font-mono text-[11px] text-muted">Total paid</span>
+              <span className="text-[20px] font-medium">{money(order.amount_total)}</span>
             </div>
           </>
         )}
@@ -94,9 +96,9 @@ export default function Confirmation({ sessionId }: { sessionId: string | null }
 
       <a
         href={`/store${branchQuery()}`}
-        className="hard-sm mt-10 inline-block border-2 border-ink bg-volt px-6 py-3 font-display text-xs tracking-widest text-paper uppercase hover:bg-ink"
+        className="mt-12 inline-block font-mono text-[12px] text-accent underline decoration-accent/30 underline-offset-4 transition hover:decoration-accent"
       >
-        Back to the shop
+        back to the shop
       </a>
     </div>
   );

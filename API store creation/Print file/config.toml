@@ -1,0 +1,6 @@
+color = "orange"
+output = true
+route = "/store-print-file"
+route_auth = "public"
+route_type = "other"
+timeout = 30

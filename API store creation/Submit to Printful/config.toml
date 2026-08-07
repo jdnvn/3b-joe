@@ -1,0 +1,4 @@
+color = "purple"
+connectors = [{ name = "printful", type = "apiKey" }]
+timeout = 60
+retry_seconds = [5, 20, 60]

@@ -31,7 +31,9 @@
                       "description": { "type": "string" },
                       "price_cents": { "type": "integer" },
                       "accent": { "type": "string" },
-                      "motif": { "type": "string" },
+                      "garment": { "type": "string" },
+                      "print_design": { "type": "string" },
+                      "print_digest": { "type": "string" },
                       "variants": {
                         "type": "array",
                         "items": {
@@ -39,7 +41,10 @@
                           "properties": {
                             "id": { "type": "string" },
                             "label": { "type": "string" },
-                            "stock": { "type": "integer" }
+                            "available": { "type": "boolean" },
+                            "price_cents": { "type": "integer" },
+                            "color_name": { "type": "string" },
+                            "color_hex": { "type": "string" }
                           }
                         }
                       }

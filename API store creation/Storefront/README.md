@@ -9,6 +9,8 @@ Pressing Checkout posts the cart to `/store-checkout` ([Create checkout session]
 - `?status=success&session_id=…` renders [Confirmation.tsx](Confirmation.tsx), which polls `/store-data?order=…` for a few seconds until the webhook has recorded the order, then falls back to a "check your receipt" message.
 - `?status=cancelled` renders a banner and leaves the cart intact.
 
-Files: [App.tsx](App.tsx) is the shell and cart state, [ProductCard.tsx](ProductCard.tsx) a product, [Cart.tsx](Cart.tsx) the drawer, [Motif.tsx](Motif.tsx) the generated CSS artwork standing in for photography, and [store.ts](store.ts) the shared types and helpers.
+Files: [App.tsx](App.tsx) is the shell and cart state, [ProductCard.tsx](ProductCard.tsx) a product, [Cart.tsx](Cart.tsx) the drawer, [Shirt.tsx](Shirt.tsx) the product image, and [store.ts](store.ts) the shared types and helpers.
 
-Sold-out sizes are struck through and low stock shows a count, both straight from the live stock table. There are no product photographs — each product renders a generated pattern from its `accent` and `motif` columns; replace `Motif.tsx` with `<img>` tags when you have real images.
+There are no product photographs. [Shirt.tsx](Shirt.tsx) draws a black tee silhouette in SVG and places the design's **actual print file** on the chest, loaded from `/store-print-file` ([Print file](<../Print file/script.ts>)) — the same image Printful prints, so the preview cannot drift from the product. Swap in real mockup photography by replacing that one component.
+
+Prices are per size, because 2XL costs more to print. Nothing is ever sold out: sizes only disappear when switched off from the [Admin](../Admin/App.tsx) page, in which case they are struck through.

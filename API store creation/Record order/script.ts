@@ -4,8 +4,8 @@ const raw = await Bun.stdin.text();
 const separator = /\r?\n\r?\n/.exec(raw);
 const body = separator ? raw.slice(separator.index + separator[0].length) : raw;
 
-function respond(status: string, note: string): never {
-  const json = JSON.stringify({ status: note });
+function respond(status: string, note: string, extra: Record<string, string> = {}): never {
+  const json = JSON.stringify({ status: note, ...extra });
   process.stdout.write(
     [
       `HTTP/1.1 ${status}`,
@@ -107,8 +107,9 @@ if (already) {
 
 const variantNames = new Map(
   db
-    .query<{ id: string; label: string; name: string; price_cents: number }, []>(
-      `SELECT v.id, v.label, p.name, p.price_cents FROM variants v JOIN products p ON p.id = v.product_id`,
+    .query<{ id: string; label: string; color_name: string; name: string; price_cents: number }, []>(
+      `SELECT v.id, v.label, v.color_name, p.name, v.price_cents
+       FROM variants v JOIN products p ON p.id = v.product_id`,
     )
     .all()
     .map((row) => [row.id, row]),
@@ -126,10 +127,6 @@ const insertItem = db.prepare(`
   INSERT INTO order_items (session_id, variant_id, product_name, variant_label, quantity, unit_amount)
   VALUES ($session, $variant, $product, $label, $quantity, $amount)
 `);
-
-const decrementStock = db.prepare(
-  `UPDATE variants SET stock = MAX(0, stock - $quantity) WHERE id = $variant`,
-);
 
 const record = db.transaction(() => {
   insertOrder.run({
@@ -151,11 +148,10 @@ const record = db.transaction(() => {
         $session: session.id,
         $variant: variantId,
         $product: variant?.name ?? "Unknown product",
-        $label: variant?.label ?? "—",
+        $label: variant ? `${variant.color_name} · ${variant.label}` : "—",
         $quantity: quantity,
         $amount: variant?.price_cents ?? 0,
       });
-      decrementStock.run({ $quantity: quantity, $variant: variantId });
     }
   } else {
     for (const item of session.line_items?.data ?? []) {
@@ -168,14 +164,20 @@ const record = db.transaction(() => {
         $amount: item.price?.unit_amount ?? 0,
       });
     }
-    console.error(`Session ${session.id} had no cart metadata; stock not adjusted`);
+    console.error(
+      `Session ${session.id} had no cart metadata; its lines cannot be mapped to Printful variants`,
+    );
   }
 });
 
 record();
 db.close();
 
+// Printful downloads print files over HTTP, so the fulfilment step is told which host this request
+// arrived on. Validation of the value happens there.
+const requestedHost = /^host:\s*(.+)$/im.exec(raw)?.[1]?.trim() ?? "";
+
 console.error(
   `Recorded order ${session.id}: ${session.amount_total} ${session.currency} for ${session.customer_details?.email ?? "unknown email"}`,
 );
-respond("200 OK", "recorded");
+respond("200 OK", "recorded", { sessionId: session.id, origin: `https://${requestedHost}` });
