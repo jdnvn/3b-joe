@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { blip, sweep } from "../sound";
+import { haptic, motion, onShake } from "../motion";
+import { Hint } from "../ui";
 
 type Plat = { x: number; y: number; w: number; vx: number; type: "normal" | "moving" | "spring" };
 
@@ -62,7 +64,9 @@ export default function DoodleJump() {
     let lastScore = 0;
 
     function frame() {
-      let ax = tilt * 0.55;
+      // Physical tilt beats a dragged pointer, so it wins whenever sensors are live.
+      const steer = motion.status === "live" ? motion.tiltX * 1.35 : tilt;
+      let ax = Math.max(-1, Math.min(1, steer)) * 0.62;
       if (keys.has("ArrowLeft") || keys.has("a")) ax = -0.75;
       if (keys.has("ArrowRight") || keys.has("d")) ax = 0.75;
       vx = vx * 0.92 + ax;
@@ -83,9 +87,11 @@ export default function DoodleJump() {
           if (p.type === "spring") {
             vy = SPRING;
             sweep(320, 1400, 0.25, "square", 0.09);
+            haptic([14, 30, 22]);
           } else {
             vy = JUMP;
             blip(660, 0.07, "square", 0.08);
+            haptic(7);
           }
         }
       }
@@ -114,6 +120,7 @@ export default function DoodleJump() {
       if (py > H + 40 && !over) {
         over = true;
         sweep(500, 60, 0.7, "sawtooth", 0.14);
+        haptic([50, 60, 150]);
         setDead(true);
         setBest((b) => {
           const nb = Math.max(b, s);
@@ -200,6 +207,16 @@ export default function DoodleJump() {
     };
   }, [runId]);
 
+  // Shake to restart, so a splat never means reaching for the button.
+  useEffect(() => {
+    if (!dead) return;
+    return onShake(() => {
+      setDead(false);
+      setScore(0);
+      setRunId((n) => n + 1);
+    }, 24);
+  }, [dead]);
+
   return (
     <div className="relative h-full bg-[#f8f4e4]">
       <canvas ref={canvasRef} className="h-full w-full touch-none" style={{ imageRendering: "auto" }} />
@@ -207,8 +224,12 @@ export default function DoodleJump() {
         <div className="text-2xl leading-none">{score}</div>
         <div className="text-[10px] opacity-60">best {best}</div>
       </div>
-      <div className="pointer-events-none absolute bottom-3 left-0 right-0 text-center text-[10px] text-[#4a4632]/50">
-        move the pointer left/right, or use arrow keys
+      <div className="pointer-events-none absolute bottom-3 left-0 right-0">
+        <Hint
+          tone="text-[#4a4632]/60"
+          motionText="Tilt the phone left and right to steer. Shake after a splat to jump again."
+          touchText="Move the pointer left and right, or use the arrow keys."
+        />
       </div>
       {dead && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/55 text-white">

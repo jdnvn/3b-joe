@@ -6,6 +6,8 @@ import BubbleWrap from "./apps/BubbleWrap";
 import PaperToss from "./apps/PaperToss";
 import Saber from "./apps/Saber";
 import Fingerprint from "./apps/Fingerprint";
+import { haptic, motion } from "./motion";
+import { MotionChip, MotionGate, useAutoMotion } from "./ui";
 import type { ComponentType } from "react";
 
 type Entry = {
@@ -18,13 +20,13 @@ type Entry = {
 };
 
 const APPS: Entry[] = [
-  { id: "doodle", name: "Doodle Hop", tagline: "Jump forever, fall once.", icon: "🟢", bg: "linear-gradient(#f7f3e3,#e6dfc0)", Component: DoodleJump },
-  { id: "zippo", name: "Lighter", tagline: "Flick. Hold up. Sway.", icon: "🔥", bg: "linear-gradient(#3b3b3b,#111)", Component: Zippo },
-  { id: "beer", name: "iPint", tagline: "Tilt, drink, belch.", icon: "🍺", bg: "linear-gradient(#f6c445,#c98a10)", Component: Beer },
-  { id: "bubble", name: "Bubble Wrap", tagline: "Infinite pops.", icon: "🫧", bg: "linear-gradient(#cfe6f7,#8fbcd8)", Component: BubbleWrap },
+  { id: "doodle", name: "Doodle Hop", tagline: "Tilt to steer.", icon: "🟢", bg: "linear-gradient(#f7f3e3,#e6dfc0)", Component: DoodleJump },
+  { id: "zippo", name: "Lighter", tagline: "Flick. Sway. Blow.", icon: "🔥", bg: "linear-gradient(#3b3b3b,#111)", Component: Zippo },
+  { id: "beer", name: "iPint", tagline: "Tip it to your lips.", icon: "🍺", bg: "linear-gradient(#f6c445,#c98a10)", Component: Beer },
+  { id: "bubble", name: "Bubble Wrap", tagline: "Buzzing pops.", icon: "🫧", bg: "linear-gradient(#cfe6f7,#8fbcd8)", Component: BubbleWrap },
   { id: "toss", name: "Paper Toss", tagline: "Mind the fan.", icon: "🗑️", bg: "linear-gradient(#6b7f96,#33455c)", Component: PaperToss },
-  { id: "saber", name: "Force Blade", tagline: "Swing for the hum.", icon: "⚔️", bg: "linear-gradient(#1b1030,#000)", Component: Saber },
-  { id: "print", name: "Print Scan", tagline: "Totally official.", icon: "🫆", bg: "linear-gradient(#123,#023)", Component: Fingerprint },
+  { id: "saber", name: "Force Blade", tagline: "Swing the phone.", icon: "⚔️", bg: "linear-gradient(#1b1030,#000)", Component: Saber },
+  { id: "print", name: "Print Scan", tagline: "Press harder.", icon: "🫆", bg: "linear-gradient(#123,#023)", Component: Fingerprint },
 ];
 
 function Clock() {
@@ -53,6 +55,7 @@ function StatusBar({ title }: { title: string }) {
 
 export default function App() {
   const [openId, setOpenId] = useState<string | null>(null);
+  const [gateDone, setGateDone] = useState(() => motion.status !== "prompt");
   const open = APPS.find((a) => a.id === openId) ?? null;
 
   useEffect(() => {
@@ -73,18 +76,23 @@ export default function App() {
         <StatusBar title={open ? open.name : "Home"} />
 
         <div className="relative flex-1 overflow-hidden">
-          {open ? (
+          {!gateDone ? (
+            <MotionGate onDone={() => setGateDone(true)} />
+          ) : open ? (
             <div key={open.id} className="h-full animate-in fade-in zoom-in-95 duration-200">
               <open.Component />
             </div>
           ) : (
-            <Home onOpen={setOpenId} />
+            <Home onOpen={setOpenId} onEnable={() => setGateDone(false)} />
           )}
         </div>
 
         <div className="flex items-center justify-center border-t border-white/10 bg-black/60 py-3">
           <button
-            onClick={() => setOpenId(null)}
+            onClick={() => {
+              haptic(12);
+              setOpenId(null);
+            }}
             aria-label="Home"
             className="h-11 w-11 rounded-full border-2 border-white/40 bg-neutral-800 transition active:scale-90"
           >
@@ -96,16 +104,44 @@ export default function App() {
   );
 }
 
-function Home({ onOpen }: { onOpen: (id: string) => void }) {
+function Home({ onOpen, onEnable }: { onOpen: (id: string) => void; onEnable: () => void }) {
+  const status = useAutoMotion();
+
   return (
     <div className="h-full overflow-y-auto bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 width=%224%22 height=%224%22><path d=%22M0 0h1v1H0z%22 fill=%22%23ffffff11%22/></svg>')] bg-[length:4px_4px] bg-[#101a2e]">
-      <div className="px-5 pt-6 pb-3">
-        <h1 className="text-2xl font-bold tracking-tight text-white drop-shadow">Nostalgia Box</h1>
-        <p className="text-sm text-white/55">Seven apps you deleted in 2011.</p>
+      <div className="flex items-start justify-between px-5 pt-6 pb-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-white drop-shadow">Nostalgia Box</h1>
+          <p className="text-sm text-white/55">Seven apps you deleted in 2011.</p>
+        </div>
+        <div className="pt-1">
+          <MotionChip onEnable={onEnable} />
+        </div>
       </div>
+
+      {(status === "silent" || status === "unsupported") && (
+        <p className="mx-5 mb-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-[10px] leading-relaxed text-white/50">
+          This browser reports no accelerometer, so every app falls back to pointer and keyboard controls. Open
+          it on a phone for tilt, swing and shake.
+        </p>
+      )}
+      {status === "denied" && (
+        <p className="mx-5 mb-3 rounded-xl border border-amber-300/20 bg-amber-300/10 px-3 py-2 text-[10px] leading-relaxed text-amber-100/80">
+          Motion access was refused. On iOS, re-enable it under Settings › Apps › Safari › Motion &amp;
+          Orientation Access, then reload.
+        </p>
+      )}
+
       <div className="grid grid-cols-3 gap-x-3 gap-y-5 px-5 pb-10">
         {APPS.map((a) => (
-          <button key={a.id} onClick={() => onOpen(a.id)} className="group flex flex-col items-center gap-1.5">
+          <button
+            key={a.id}
+            onClick={() => {
+              haptic(10);
+              onOpen(a.id);
+            }}
+            className="group flex flex-col items-center gap-1.5"
+          >
             <span
               className="glossy relative flex h-[74px] w-[74px] items-center justify-center rounded-[17px] text-3xl shadow-[0_6px_14px_rgba(0,0,0,.55),inset_0_0_0_1px_rgba(255,255,255,.25)] transition group-active:scale-90"
               style={{ background: a.bg }}

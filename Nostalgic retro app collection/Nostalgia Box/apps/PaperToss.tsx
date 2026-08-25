@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { noise, sweep } from "../sound";
+import { haptic, motion } from "../motion";
+import { Hint } from "../ui";
 
 const W = 380;
 const H = 700;
@@ -24,8 +26,9 @@ export default function PaperToss() {
     let ball: Ball | null = null;
     let windNow = wind;
     let drag: { x: number; y: number; t: number } | null = null;
-    let trail: { x: number; y: number }[] = [];
     let settled = true;
+    let aim = 0;
+    let throwLock = 0;
 
     const start = { x: W / 2, y: H - 90 };
 
@@ -34,16 +37,24 @@ export default function PaperToss() {
       return { x: ((e.clientX - r.left) / r.width) * W, y: ((e.clientY - r.top) / r.height) * H };
     };
 
+    function launch(sideways: number, power: number) {
+      ball = {
+        x: start.x,
+        y: start.y,
+        z: 0,
+        vx: sideways * 0.06,
+        vy: -6.4 * power,
+        vz: 7.2 * power,
+        spin: sideways * 0.004,
+      };
+      settled = false;
+      noise(0.12, 1500, 2, 0.18);
+      haptic(14);
+    }
+
     const onDown = (e: PointerEvent) => {
       if (!settled) return;
-      const p = pos(e);
-      drag = { ...p, t: performance.now() };
-      trail = [p];
-    };
-    const onMove = (e: PointerEvent) => {
-      if (!drag) return;
-      trail.push(pos(e));
-      if (trail.length > 8) trail.shift();
+      drag = { ...pos(e), t: performance.now() };
     };
     const onUp = (e: PointerEvent) => {
       if (!drag) return;
@@ -52,28 +63,32 @@ export default function PaperToss() {
       const dx = p.x - drag.x;
       const dy = p.y - drag.y;
       drag = null;
-      trail = [];
       if (dy > -30) return; // needs an upward flick
-      const power = Math.min(2.2, (-dy / dt) * 22 + 0.55);
-      ball = {
-        x: start.x,
-        y: start.y,
-        z: 0,
-        vx: dx * 0.06,
-        vy: -6.4 * power,
-        vz: 7.2 * power,
-        spin: dx * 0.004,
-      };
-      settled = false;
-      noise(0.12, 1500, 2, 0.18);
+      launch(dx, Math.min(2.2, (-dy / dt) * 22 + 0.55));
+      throwLock = performance.now() + 700;
     };
 
     canvas.addEventListener("pointerdown", onDown);
-    canvas.addEventListener("pointermove", onMove);
     canvas.addEventListener("pointerup", onUp);
 
     let raf = 0;
     function frame() {
+      const sensor = motion.status === "live";
+      const now = performance.now();
+
+      if (sensor) {
+        // Lean the phone to aim; the whole scene shifts with you.
+        aim += (Math.max(-1, Math.min(1, motion.roll / 26)) - aim) * 0.2;
+
+        // An actual overhand throw: a hard forward jerk while the ball is ready.
+        if (settled && !ball && now > throwLock && motion.jolt > 17) {
+          throwLock = now + 900;
+          launch(aim * 30, Math.min(2.2, 0.8 + (motion.jolt - 17) / 15));
+        }
+      } else {
+        aim *= 0.9;
+      }
+
       if (ball) {
         ball.vy += 0.28;
         ball.vx += windNow * 0.06;
@@ -87,6 +102,7 @@ export default function PaperToss() {
           if (hit) {
             noise(0.25, 260, 0.8, 0.3);
             sweep(700, 1500, 0.18, "triangle", 0.08);
+            haptic([18, 40, 60]);
             setFlash("in");
             setScore((s) => {
               const n = s + 1;
@@ -99,6 +115,7 @@ export default function PaperToss() {
             });
           } else {
             noise(0.14, 900, 1.5, 0.16);
+            haptic(35);
             setFlash("out");
             setMisses((m) => m + 1);
             setScore(0);
@@ -106,6 +123,7 @@ export default function PaperToss() {
           setTimeout(() => setFlash(null), 550);
           ball = null;
           settled = true;
+          throwLock = now + 600;
           const w = Math.round((Math.random() * 2 - 1) * 10) / 10;
           windNow = w;
           setWind(w);
@@ -116,21 +134,25 @@ export default function PaperToss() {
     }
 
     function draw() {
+      ctx.save();
+      // Parallax: leaning the phone peeks around the office.
+      ctx.translate(-aim * 12, 0);
+
       const g = ctx.createLinearGradient(0, 0, 0, H);
       g.addColorStop(0, "#7c8ea3");
       g.addColorStop(0.42, "#5d6e83");
       g.addColorStop(0.43, "#8b7455");
       g.addColorStop(1, "#5c4a34");
       ctx.fillStyle = g;
-      ctx.fillRect(0, 0, W, H);
+      ctx.fillRect(-30, 0, W + 60, H);
 
       // office wall + floor detail
       ctx.fillStyle = "rgba(0,0,0,.12)";
-      ctx.fillRect(0, 296, W, 4);
+      ctx.fillRect(-30, 296, W + 60, 4);
       ctx.fillStyle = "rgba(255,255,255,.05)";
-      for (let i = 0; i < 6; i++) ctx.fillRect(0, 320 + i * 62, W, 2);
+      for (let i = 0; i < 6; i++) ctx.fillRect(-30, 320 + i * 62, W + 60, 2);
 
-      // fan
+      // fan — spins in proportion to the wind it's throwing
       ctx.save();
       ctx.translate(46, 250);
       ctx.fillStyle = "#2f3742";
@@ -139,7 +161,7 @@ export default function PaperToss() {
       ctx.fill();
       ctx.strokeStyle = "#98a4b2";
       ctx.lineWidth = 2;
-      const a = performance.now() / 60;
+      const a = (performance.now() / 60) * (0.5 + Math.abs(windNow)) * Math.sign(windNow || 1);
       for (let i = 0; i < 4; i++) {
         ctx.beginPath();
         ctx.moveTo(0, 0);
@@ -167,6 +189,18 @@ export default function PaperToss() {
       ctx.ellipse(BIN.x, BIN.y, BIN.w / 2, 11, 0, 0, Math.PI * 2);
       ctx.stroke();
 
+      // aim guide while the ball is still in hand
+      if (!ball && motion.status === "live") {
+        ctx.strokeStyle = "rgba(255,255,255,.22)";
+        ctx.setLineDash([6, 8]);
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(start.x, start.y - 26);
+        ctx.lineTo(BIN.x + aim * 90, BIN.y + 20);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
       const scale = ball ? 1 - ball.z / 145 : 1;
       const bx = ball ? ball.x : start.x;
       const by = ball ? ball.y : start.y;
@@ -191,13 +225,14 @@ export default function PaperToss() {
       ctx.lineWidth = 1;
       ctx.stroke();
       ctx.restore();
+
+      ctx.restore();
     }
 
     raf = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(raf);
       canvas.removeEventListener("pointerdown", onDown);
-      canvas.removeEventListener("pointermove", onMove);
       canvas.removeEventListener("pointerup", onUp);
     };
     // Physics owns its own wind after each throw; the effect only needs the initial value.
@@ -207,7 +242,9 @@ export default function PaperToss() {
     <div className="relative h-full">
       <canvas ref={canvasRef} className="h-full w-full touch-none" />
       <div className="pointer-events-none absolute inset-x-0 top-2 flex justify-between px-4 text-[11px] font-bold text-white/90">
-        <span>streak {score} · best {best}</span>
+        <span>
+          streak {score} · best {best}
+        </span>
         <span>
           wind {wind < 0 ? "◀" : "▶"} {Math.abs(wind).toFixed(1)} · misses {misses}
         </span>
@@ -223,9 +260,13 @@ export default function PaperToss() {
           </span>
         </div>
       )}
-      <p className="pointer-events-none absolute inset-x-0 bottom-3 text-center text-[10px] text-white/60">
-        flick upward from the paper ball — the fan will fight you
-      </p>
+      <div className="pointer-events-none absolute inset-x-0 bottom-3">
+        <Hint
+          tone="text-white/60"
+          motionText="Lean to aim along the dotted line, then throw the phone forward — hold on to it. The fan will fight you."
+          touchText="Flick upward from the paper ball — the fan will fight you."
+        />
+      </div>
     </div>
   );
 }
