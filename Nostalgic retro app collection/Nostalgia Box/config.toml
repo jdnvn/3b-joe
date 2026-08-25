@@ -1,0 +1,6 @@
+color = "purple"
+output = true
+route = "/nostalgia"
+route_type = "webpage"
+title = "Nostalgia Box"
+timeout = 60
