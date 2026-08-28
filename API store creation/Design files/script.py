@@ -11,20 +11,23 @@ WIDTH, HEIGHT = 3600, 4800
 FONT_PATH = "fonts/JetBrainsMono-ExtraBold.ttf"
 OUT_DIR = "/storage/printfiles"
 MAX_WIDTH = 2600
-MAX_HEIGHT = 340
+TYPE_SIZE = 260
 
 
 def fitted_font(draw, text):
-    size = 80
-    best = ImageFont.truetype(FONT_PATH, size)
-    while size < 480:
-        candidate = ImageFont.truetype(FONT_PATH, size + 4)
-        box = draw.textbbox((0, 0), text, font=candidate)
-        if box[2] - box[0] > MAX_WIDTH or box[3] - box[1] > MAX_HEIGHT:
-            break
-        size += 4
-        best = candidate
-    return best
+    """One type size across the whole range, shrunk only when a phrase runs past the print area.
+
+    Fitting each phrase to the full print width instead would set a three-word joke in huge letters
+    and a long flag in tiny ones — the line has to get wider, not the type bigger.
+    """
+    size = TYPE_SIZE
+    while size > 80:
+        font = ImageFont.truetype(FONT_PATH, size)
+        box = draw.textbbox((0, 0), text, font=font)
+        if box[2] - box[0] <= MAX_WIDTH:
+            return font
+        size -= 4
+    return ImageFont.truetype(FONT_PATH, size)
 
 
 def render(text, ink):

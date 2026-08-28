@@ -1,0 +1,5 @@
+color = "purple"
+route = "/store-mockups"
+route_type = "webpage"
+output = true
+timeout = 60
