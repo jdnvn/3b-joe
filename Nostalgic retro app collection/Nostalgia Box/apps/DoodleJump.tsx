@@ -35,7 +35,8 @@ export default function DoodleJump() {
     const keys = new Set<string>();
 
     const plats: Plat[] = [{ x: W / 2 - 35, y: H - 60, w: 70, vx: 0, type: "normal" }];
-    for (let i = 1; i < 14; i++) plats.push(makePlat(H - 60 - i * 58));
+    for (let i = 1; i < 16; i++) plats.push(makePlat(H - 60 - i * 58));
+    plats.sort((a, b) => a.y - b.y);
 
     function makePlat(y: number): Plat {
       const w = 70;
@@ -102,13 +103,13 @@ export default function DoodleJump() {
         py = H * 0.36;
         climbed += dy;
         for (const p of plats) p.y += dy;
-        while (plats.length && plats[0].y > H + 30) plats.shift();
-        let top = Math.min(...plats.map((p) => p.y));
-        while (plats.length < 14) {
+        // plats is sorted top-first, so fallen platforms are recycled off the end.
+        while (plats.length && plats[plats.length - 1].y > H + 40) plats.pop();
+        let top = plats.length ? plats[0].y : H - 60;
+        while (top > -120) {
           top -= 46 + Math.random() * 46;
-          plats.push(makePlat(top));
+          plats.unshift(makePlat(top));
         }
-        plats.sort((a, b) => a.y - b.y);
       }
 
       const s = Math.floor(climbed / 10);
