@@ -1,0 +1,5 @@
+Runs on a cron every 30 minutes (Python). Fetches all feeds in [sources.py](sources.py) in parallel (15s timeout each), keeps articles from the last 72 hours, and dedupes by canonical link.
+
+Clustering is semantic: each article (title + summary snippet) is embedded with OpenAI `text-embedding-3-small` (512 dims, via the attached OpenAI connector), and articles are greedily merged into a cluster when cosine similarity to its centroid is ≥ 0.55. Embeddings are cached in a local Chroma `PersistentClient` at `/storage/news/chroma`, so each run only embeds new articles; vectors for expired articles are pruned.
+
+Writes the full result atomically into `/storage/news/news.db` (tables `articles` with a `cluster_id`, and `meta`). The volume is mounted `concurrency=exclusive`. Uses `journal_mode=TRUNCATE` because readers mount the volume read-only, which is incompatible with WAL. Exits nonzero (keeping previous data) if fewer than 50 articles were fetched. Individual dead feeds are logged and skipped.

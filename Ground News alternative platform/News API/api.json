@@ -1,0 +1,61 @@
+{
+  "get": {
+    "summary": "List clustered news stories with bias coverage breakdowns",
+    "operationId": "listStories",
+    "responses": {
+      "200": {
+        "description": "Clustered stories from the last 72 hours",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "generatedAt": { "type": "integer", "description": "Unix ms timestamp of the last ingestion" },
+                "sourceCount": { "type": "integer" },
+                "articleCount": { "type": "integer" },
+                "stories": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": { "type": "string" },
+                      "title": { "type": "string" },
+                      "summary": { "type": "string" },
+                      "updated": { "type": "integer" },
+                      "total": { "type": "integer", "description": "Distinct sources covering the story" },
+                      "counts": {
+                        "type": "object",
+                        "properties": {
+                          "left": { "type": "integer" },
+                          "lean_left": { "type": "integer" },
+                          "center": { "type": "integer" },
+                          "lean_right": { "type": "integer" },
+                          "right": { "type": "integer" }
+                        }
+                      },
+                      "blindspot": { "type": ["string", "null"], "enum": ["left", "right", null] },
+                      "articles": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "source": { "type": "string" },
+                            "bias": { "type": "string", "enum": ["left", "lean_left", "center", "lean_right", "right"] },
+                            "title": { "type": "string" },
+                            "link": { "type": "string" },
+                            "published": { "type": "integer" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "503": { "description": "No data ingested yet" }
+    }
+  }
+}

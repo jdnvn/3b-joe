@@ -1,0 +1,6 @@
+color = "teal"
+output = true
+route = "/ground-api"
+route_type = "api"
+title = "Common Ground stories API"
+timeout = 30

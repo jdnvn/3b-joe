@@ -1,0 +1,6 @@
+color = "sky"
+output = true
+route = "/ground"
+route_type = "webpage"
+title = "Common Ground"
+timeout = 30

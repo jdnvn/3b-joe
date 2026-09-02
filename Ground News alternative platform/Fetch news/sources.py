@@ -1,0 +1,42 @@
+# Bias ratings follow the general consensus of public media-bias charts (AllSides / Ad Fontes).
+SOURCES = [
+    ("HuffPost", "left", ["https://www.huffpost.com/section/front-page/feed"]),
+    ("The Guardian", "left", ["https://www.theguardian.com/us-news/rss", "https://www.theguardian.com/world/rss"]),
+    ("Vox", "left", ["https://www.vox.com/rss/index.xml"]),
+    ("Mother Jones", "left", ["https://www.motherjones.com/feed/"]),
+    ("MSNBC", "left", ["https://www.msnbc.com/feeds/latest"]),
+    ("The New Republic", "left", ["https://newrepublic.com/rss.xml"]),
+
+    ("CNN", "lean_left", ["http://rss.cnn.com/rss/cnn_topstories.rss"]),
+    ("New York Times", "lean_left", ["https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml"]),
+    ("Washington Post", "lean_left", ["https://feeds.washingtonpost.com/rss/national", "https://feeds.washingtonpost.com/rss/politics"]),
+    ("NPR", "lean_left", ["https://feeds.npr.org/1001/rss.xml"]),
+    ("ABC News", "lean_left", ["https://abcnews.go.com/abcnews/topstories"]),
+    ("CBS News", "lean_left", ["https://www.cbsnews.com/latest/rss/main"]),
+    ("NBC News", "lean_left", ["https://feeds.nbcnews.com/nbcnews/public/news"]),
+    ("Politico", "lean_left", ["https://rss.politico.com/politics-news.xml"]),
+    ("Axios", "lean_left", ["https://api.axios.com/feed/"]),
+    ("Time", "lean_left", ["https://time.com/feed/"]),
+
+    ("BBC News", "center", ["https://feeds.bbci.co.uk/news/world/rss.xml", "https://feeds.bbci.co.uk/news/rss.xml"]),
+    ("The Hill", "center", ["https://thehill.com/news/feed/"]),
+    ("Deutsche Welle", "center", ["https://rss.dw.com/rdf/rss-en-all"]),
+    ("Christian Science Monitor", "center", ["https://rss.csmonitor.com/feeds/all"]),
+    ("UPI", "center", ["https://rss.upi.com/news/top_news.rss"]),
+    ("Al Jazeera", "center", ["https://www.aljazeera.com/xml/rss/all.xml"]),
+    ("France 24", "center", ["https://www.france24.com/en/rss"]),
+
+    ("Wall Street Journal", "lean_right", ["https://feeds.content.dowjones.io/public/rss/RSSWorldNews"]),
+    ("New York Post", "lean_right", ["https://nypost.com/feed/"]),
+    ("Washington Examiner", "lean_right", ["https://www.washingtonexaminer.com/feed"]),
+    ("Washington Times", "lean_right", ["https://www.washingtontimes.com/rss/headlines/news/"]),
+    ("National Review", "lean_right", ["https://www.nationalreview.com/feed/"]),
+    ("Reason", "lean_right", ["https://reason.com/feed/"]),
+
+    ("Fox News", "right", ["https://moxie.foxnews.com/google-publisher/latest.xml"]),
+    ("Breitbart", "right", ["https://feeds.feedburner.com/breitbart"]),
+    ("Daily Wire", "right", ["https://www.dailywire.com/feeds/rss.xml"]),
+    ("Daily Caller", "right", ["https://dailycaller.com/feed/"]),
+    ("Newsmax", "right", ["https://www.newsmax.com/rss/Newsfront/16/"]),
+    ("The Federalist", "right", ["https://thefederalist.com/feed/"]),
+]
