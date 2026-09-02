@@ -14,6 +14,7 @@ console.log(`<!DOCTYPE html>
   <title>${title}</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.ico?t=${encodeURIComponent(rawTitle)}">
   <style>${css}</style>
+  <script>(function(){try{var t=localStorage.getItem("cg-theme");var d=t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches;if(d)document.documentElement.classList.add("dark");document.documentElement.style.colorScheme=d?"dark":"light";}catch(e){}})();</script>
 </head>
 <body>
   <div id="root"></div>
