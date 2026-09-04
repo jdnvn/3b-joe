@@ -1,0 +1,6 @@
+color = "purple"
+output = true
+route = "/api/beacon"
+route_auth = "public"
+route_type = "api"
+title = "Ocean entropy beacon API"

@@ -1,0 +1,46 @@
+{
+  "get": {
+    "summary": "Fetch beacon randomness rounds",
+    "description": "Returns the latest round by default. Pass `round` for a specific round, or `limit` for the most recent N rounds. Each round is fully verifiable: recompute SHA-256 over the pipe-joined canonical message and verify the Ed25519 signature over `signedMessage` with `publicKey`.",
+    "parameters": [
+      { "name": "round", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 1 }, "description": "Specific round number" },
+      { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer", "minimum": 1, "maximum": 100 }, "description": "Return the most recent N rounds" }
+    ],
+    "responses": {
+      "200": {
+        "description": "Beacon round(s)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "publicKey": { "type": "string", "description": "Ed25519 public key, SPKI PEM" },
+                "round": { "type": "integer" },
+                "timestamp": { "type": "string", "format": "date-time" },
+                "prevOutput": { "type": "string", "description": "Previous round's randomness (hash chain)" },
+                "localEntropy": { "type": "string", "description": "Published 32-byte CSPRNG contribution, hex" },
+                "frames": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "station": { "type": "string" },
+                      "sha256": { "type": "string" },
+                      "bytes": { "type": "integer" }
+                    }
+                  },
+                  "description": "SHA-256 hashes of the NOAA BuoyCAM ocean frames used"
+                },
+                "randomness": { "type": "string", "description": "64-hex-char round output" },
+                "signature": { "type": "string", "description": "Ed25519 signature over signedMessage, hex" },
+                "signedMessage": { "type": "string" },
+                "rounds": { "type": "array", "items": { "type": "object" }, "description": "Present when `limit` is used" }
+              }
+            }
+          }
+        }
+      },
+      "404": { "description": "Round not found" }
+    }
+  }
+}

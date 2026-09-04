@@ -1,0 +1,1 @@
+Public web page at `/beacon` showing the latest beacon round, recent history, per-round audit data (frame hashes, local entropy, chain link, signature), and the beacon's Ed25519 public key. Fetches from the [Beacon API](<../Beacon API/README.md>) and refreshes every 30 seconds.

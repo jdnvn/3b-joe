@@ -1,0 +1,6 @@
+color = "sky"
+output = true
+route = "/beacon"
+route_auth = "public"
+route_type = "webpage"
+title = "Ocean entropy beacon"
