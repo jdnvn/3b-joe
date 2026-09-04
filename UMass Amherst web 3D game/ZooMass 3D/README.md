@@ -1,0 +1,3 @@
+First-person 3D campus game served at `/zoomass`.
+
+Primary mode streams Google Photorealistic 3D Tiles through the [Tile proxy](<../Tile proxy/README.md>) route (the browser never sees the API key). [App.tsx](App.tsx) holds the renderer, controls (desktop pointer-lock + mobile joystick), terrain-following physics via downward raycasts against the streamed mesh, the campus picker (`CAMPUSES` presets, `?campus=` param, or `lat,lon`), and landmark labels. [data.ts](data.ts) fetches OSM geometry (Overpass) for any campus center — used for landmark names in tiles mode and as the full fallback world. [world.ts](world.ts) builds the fallback: extruded real footprints with procedural facades, roads, walkways, water, and collision.

@@ -1,0 +1,6 @@
+color = "teal"
+output = true
+route = "/zoomass-tiles"
+route_auth = "space"
+connectors = [{ name = "google-maps", type = "googleMaps" }]
+timeout = 60

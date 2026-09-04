@@ -1,0 +1,7 @@
+color = "red"
+output = true
+route = "/zoomass"
+route_auth = "space"
+route_type = "webpage"
+title = "ZooMass 3D"
+connectors = [{ name = "google-maps", type = "googleMaps" }]
