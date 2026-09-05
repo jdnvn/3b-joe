@@ -1,0 +1,1 @@
+Webpage step (route `/whole-earth`, space-visible) rendering a paginated reader of curated Whole Earth Catalog passages. Filter by catalog section, arrow keys to page, space to shuffle. Data is baked in from [passages.ts](passages.ts); no external services.

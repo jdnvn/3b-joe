@@ -1,0 +1,37 @@
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,300..900,50&family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..700&family=Courier+Prime&display=swap");
+@import "tailwindcss";
+@import "tw-animate-css";
+@source "./*.tsx";
+
+:root {
+  --paper: #f3ecdb;
+  --paper-deep: #e9dfc7;
+  --ink: #1b1712;
+  --ink-soft: #4a4237;
+  --rust: #b34a1f;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Newsreader", Georgia, serif;
+}
+
+.font-display { font-family: "Fraunces", Georgia, serif; }
+.font-mono-cat { font-family: "Courier Prime", monospace; }
+
+.paper-grain {
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(ellipse at 20% 10%, rgba(179, 74, 31, 0.05), transparent 55%),
+    radial-gradient(ellipse at 85% 90%, rgba(27, 23, 18, 0.06), transparent 50%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+}
+
+.rule { border-color: var(--ink); }
+
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.rise-in { animation: riseIn 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }

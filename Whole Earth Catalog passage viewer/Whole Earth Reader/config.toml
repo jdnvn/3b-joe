@@ -1,0 +1,5 @@
+color = "green"
+output = true
+route = "/whole-earth"
+route_type = "webpage"
+title = "Whole Earth Reader"
