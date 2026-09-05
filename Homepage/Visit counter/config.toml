@@ -2,3 +2,4 @@ color = "orange"
 output = true
 route = "/guestbook/hit"
 route_type = "api"
+title = "Visit counter"
