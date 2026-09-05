@@ -1,0 +1,7 @@
+color = "sky"
+output = true
+route = "/public-pages"
+route_auth = "space"
+route_type = "api"
+title = "Public pages"
+connectors = [{ name = "joe-3b", type = "threeB" }]

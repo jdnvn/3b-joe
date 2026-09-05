@@ -118,6 +118,134 @@ function BadgeRow() {
   );
 }
 
+type PublicPage = { title: string; url: string; workflow: string };
+
+// Live index of the webpage links published in the Joe space.
+function PublicPages() {
+  const [pages, setPages] = useState<PublicPage[] | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    fetch(apiUrl("/public-pages"))
+      .then((r) => {
+        if (!r.ok) throw new Error(`status ${r.status}`);
+        return r.json();
+      })
+      .then((d) => setPages(Array.isArray(d.pages) ? d.pages : []))
+      .catch(() => setFailed(true));
+  }, []);
+
+  const here = window.location.pathname;
+  const mono = "'Courier New', monospace";
+
+  function pathOf(url: string) {
+    try {
+      return new URL(url).pathname;
+    } catch {
+      return url;
+    }
+  }
+
+  return (
+    <div
+      style={{
+        border: "3px ridge #c0c0c0",
+        background: "#d4d0c8",
+        margin: "10px 0",
+        textAlign: "left",
+      }}
+    >
+      <div
+        style={{
+          background: "#000080",
+          color: "#ffff00",
+          fontFamily: mono,
+          fontWeight: 700,
+          fontSize: 13,
+          letterSpacing: 1,
+          padding: "4px 8px",
+          textAlign: "center",
+        }}
+      >
+        ***  MY COOL LINKS  ***
+      </div>
+
+      <div style={{ background: "#ffffff", border: "2px inset #c0c0c0", margin: 6, padding: "8px 10px" }}>
+        {failed ? (
+          <p style={{ margin: 0, fontFamily: mono, fontSize: 13, color: "#cc0000", fontWeight: 700 }}>
+            ! ERROR: could not load the link list. Try again later.
+          </p>
+        ) : pages === null ? (
+          <p style={{ margin: 0, fontFamily: mono, fontSize: 13, color: "#000080" }}>
+            Loading links, please wait...
+          </p>
+        ) : pages.length === 0 ? (
+          <p style={{ margin: 0, fontFamily: mono, fontSize: 13, fontStyle: "italic", color: "#444" }}>
+            No other pages on this server yet. Check back soon!
+          </p>
+        ) : (
+          <table cellPadding={0} cellSpacing={0} style={{ width: "100%", tableLayout: "fixed" }}>
+            <tbody>
+              {pages.map((p) => {
+                const path = pathOf(p.url);
+                const samePage = path === here;
+                return (
+                  <tr key={p.url}>
+                    <td
+                      style={{
+                        width: 26,
+                        verticalAlign: "top",
+                        fontFamily: mono,
+                        fontSize: 13,
+                        fontWeight: 700,
+                        color: "#000080",
+                        paddingTop: 3,
+                      }}
+                    >
+                      {samePage ? "=>" : ">>"}
+                    </td>
+                    <td style={{ padding: "2px 0", wordWrap: "break-word" }}>
+                      {samePage ? (
+                        <span style={{ fontSize: 16, fontWeight: 700 }}>
+                          {p.title} <span style={{ fontFamily: mono, fontSize: 11, color: "#cc0000" }}>[YOU ARE HERE]</span>
+                        </span>
+                      ) : (
+                        <a
+                          href={p.url}
+                          style={{ fontSize: 16, color: "#0000ee", fontWeight: 700 }}
+                          title={p.workflow || undefined}
+                        >
+                          {p.title}
+                        </a>
+                      )}
+                      <br />
+                      <span style={{ fontFamily: mono, fontSize: 11, color: "#555" }}>{path}</span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      <div
+        style={{
+          fontFamily: mono,
+          fontSize: 11,
+          color: "#000080",
+          textAlign: "center",
+          padding: "0 6px 6px",
+        }}
+      >
+        {pages && pages.length > 0
+          ? `[ ${pages.length} ${pages.length === 1 ? "site" : "sites"} in this web ring ]`
+          : "[ web ring ]"}
+      </div>
+    </div>
+  );
+}
+
 type Entry = { id: number; name: string; message: string; created_at: string };
 
 function Guestbook() {
@@ -314,14 +442,7 @@ function Home() {
 
             <AsciiRule />
 
-            <p style={{ fontSize: 16, fontWeight: 700 }}>Links:</p>
-            <p style={{ fontSize: 16 }}>
-              <a href="/" style={{ color: "#0000ee" }}>Home</a>
-              {" • "}
-              <a href="/" style={{ color: "#0000ee" }}>About</a>
-              {" • "}
-              <a href="/" style={{ color: "#0000ee" }}>Contact</a>
-            </p>
+            <PublicPages />
 
             <AsciiRule />
 
