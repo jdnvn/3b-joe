@@ -13,14 +13,21 @@ if (!res.ok) {
 
 const links = (await res.json()) as Link[];
 
+const seen = new Set<string>();
+
 const pages = links
   .map((l) => ({
-    title: String(l.title ?? l.name ?? l.step ?? "Untitled"),
+    title: String(l.title ?? l.step_dir ?? "Untitled"),
     url: String(l.url ?? ""),
-    workflow: String(l.workflow_name ?? l.workflowName ?? ""),
+    workflow: String(l.workflow_name ?? ""),
   }))
-  .filter((p) => p.url)
-  .sort((a, b) => a.title.localeCompare(b.title));
+  .filter((p) => {
+    if (!p.url || p.url.replace(/\/$/, "") === "https://joe.original.3b.run") return false;
+    if (seen.has(p.url)) return false;
+    seen.add(p.url);
+    return true;
+  })
+  .sort((a, b) => a.workflow.localeCompare(b.workflow) || a.title.localeCompare(b.title));
 
 const body = JSON.stringify({ pages });
 
