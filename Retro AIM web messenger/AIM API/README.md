@@ -1,0 +1,3 @@
+HTTP route `/api` (space-only). Accepts POST JSON `{action, token, ...}` with actions: signup, login, signoff, sync (buddies + messages since id), send, addBuddy, removeBuddy, setAway, setProfile, getInfo. State lives in SQLite at /storage/aim-data/aim.sqlite (exclusive-writer volume). Passwords hashed with Bun.password; presence = last_seen within 25s.
+
+Bot accounts (always online, reply instantly, seeded on first request): **SmarterKid** (commands: joke, time, flip a coin, 8ball), **JukeboxJimmy** (music chat), **xXAwayGrrlXx** (permanently away — tests auto-responses). Bot replies are rule-based in `botReply()` in [script.ts](script.ts).

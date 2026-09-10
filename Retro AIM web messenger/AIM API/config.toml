@@ -1,0 +1,4 @@
+color = "orange"
+output = true
+route = "/api"
+timeout = 30
