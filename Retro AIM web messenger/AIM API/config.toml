@@ -1,4 +1,5 @@
 color = "orange"
 output = true
 route = "/api"
+route_auth = "public"
 timeout = 30
