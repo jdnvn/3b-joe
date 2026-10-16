@@ -1,0 +1,5 @@
+color = "purple"
+output = true
+route = "/sky"
+route_type = "webpage"
+title = "Vantablack night sky"
