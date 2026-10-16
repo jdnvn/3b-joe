@@ -1,0 +1,45 @@
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=JetBrains+Mono:wght@400;500;700&display=swap');
+@import "tailwindcss";
+@import "tw-animate-css";
+@source "./*.tsx";
+
+@theme {
+  --font-display: "Bricolage Grotesque", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+  --color-ink: #0a0b0d;
+  --color-panel: #141518;
+  --color-line: #26282e;
+  --color-acid: #d6ff3f;
+  --color-haze: #8a8f99;
+}
+
+html, body, #root { height: 100%; }
+body { background: var(--color-ink); }
+
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgba(214,255,63,0.4); }
+  70% { box-shadow: 0 0 0 12px rgba(214,255,63,0); }
+  100% { box-shadow: 0 0 0 0 rgba(214,255,63,0); }
+}
+.live-dot { animation: pulse-ring 2s infinite; }
+
+@keyframes connect-ring {
+  0% { transform: scale(0.55); opacity: 0.65; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+.connect-ring { animation: connect-ring 1.8s ease-out infinite; }
+
+@keyframes connect-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.connect-bob { animation: connect-bob 2.4s ease-in-out infinite; }
+
+@keyframes dots {
+  0%, 20% { opacity: 0.2; }
+  50% { opacity: 1; }
+  80%, 100% { opacity: 0.2; }
+}
+.dot1 { animation: dots 1.4s infinite; }
+.dot2 { animation: dots 1.4s infinite 0.2s; }
+.dot3 { animation: dots 1.4s infinite 0.4s; }

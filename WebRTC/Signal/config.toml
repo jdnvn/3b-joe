@@ -1,0 +1,6 @@
+color = "purple"
+output = true
+route = "/webrtc-signal"
+route_auth = "tenant"
+route_type = "api"
+timeout = 30
