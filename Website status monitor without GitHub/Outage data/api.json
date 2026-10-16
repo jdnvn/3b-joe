@@ -1,0 +1,61 @@
+{
+  "get": {
+    "summary": "Aggregated GitHub downtime per day for the last 364 days",
+    "responses": {
+      "200": {
+        "description": "Outage dataset",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": ["generatedAt", "windowStart", "windowEnd", "totalHours", "daysWithIncidents", "days"],
+              "properties": {
+                "generatedAt": { "type": "string", "format": "date-time" },
+                "windowStart": { "type": "string", "format": "date" },
+                "windowEnd": { "type": "string", "format": "date" },
+                "totalHours": { "type": "number" },
+                "daysWithIncidents": { "type": "integer" },
+                "worstDay": {
+                  "type": ["object", "null"],
+                  "properties": {
+                    "date": { "type": "string", "format": "date" },
+                    "hours": { "type": "number" }
+                  }
+                },
+                "days": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["date", "hours", "incidents", "worstImpact"],
+                    "properties": {
+                      "date": { "type": "string", "format": "date" },
+                      "hours": { "type": "number" },
+                      "incidents": { "type": "integer" },
+                      "worstImpact": { "type": "string", "enum": ["minor", "major", "critical"] },
+                      "names": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": { "type": "string" },
+                            "impact": { "type": "string" },
+                            "hours": { "type": "number" },
+                            "url": { "type": ["string", "null"] }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "503": {
+        "description": "Cache not built yet",
+        "content": { "application/json": { "schema": { "type": "object", "properties": { "error": { "type": "string" } } } } }
+      }
+    }
+  }
+}

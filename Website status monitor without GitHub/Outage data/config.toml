@@ -1,0 +1,5 @@
+color = "orange"
+route = "/red-squares-data"
+route_type = "api"
+title = "Red Squares data"
+output = true

@@ -1,0 +1,3 @@
+color = "red"
+cron = "17 * * * *"
+timeout = 300
