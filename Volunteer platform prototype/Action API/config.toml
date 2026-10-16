@@ -1,0 +1,5 @@
+color = "purple"
+output = true
+route = "/foundry/action"
+route_auth = "space"
+timeout = 30

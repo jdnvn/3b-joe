@@ -1,0 +1,6 @@
+color = "orange"
+title = "Ingest EDGAR ontology"
+cron = "0 6 * * *"
+timeout = 300
+retry_seconds = [30, 120]
+links = ["Ingest ontology"]

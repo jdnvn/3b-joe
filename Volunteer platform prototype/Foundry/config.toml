@@ -1,0 +1,7 @@
+color = "sky"
+output = true
+route = "/foundry"
+route_auth = "space"
+route_type = "webpage"
+title = "Foundry/EDGAR intelligence console"
+timeout = 60

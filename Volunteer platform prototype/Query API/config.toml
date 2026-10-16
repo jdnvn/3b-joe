@@ -1,0 +1,5 @@
+color = "teal"
+output = true
+route = "/foundry/api"
+route_auth = "space"
+timeout = 60
