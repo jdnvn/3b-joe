@@ -1,4 +1,4 @@
-Runs every 5 minutes (when published). Fetches snapshot frames from five independent NOAA BuoyCAM ocean cameras (stations 41001, 41002, 44011 in the Atlantic; 46059, 51001 in the Pacific), hashes each frame, and derives the round output as:
+Runs every 5 minutes (when published). Fetches snapshot frames from five independent NOAA BuoyCAM ocean cameras (stations 41001, 41002, 44011 in the Atlantic; 46059, 51001 in the Pacific) in parallel with a 15 s per-camera timeout, hashes each frame, and derives the round output as:
 
     randomness = SHA-256("ocean-entropy-beacon-v1" | round | timestamp | prev_output | local_entropy | station:frame_hash...)
 

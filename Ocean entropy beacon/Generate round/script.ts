@@ -4,6 +4,38 @@ import { createHash, randomBytes, generateKeyPairSync, sign, createPrivateKey } 
 const STATIONS = ["41001", "41002", "44011", "46059", "51001"];
 const GENESIS = "0".repeat(64);
 
+type Frame = { station: string; sha256: string; bytes: number };
+
+// Cameras are fetched in parallel so one slow station cannot push the step past its timeout.
+const results = await Promise.all(
+  STATIONS.map(async (station): Promise<Frame | null> => {
+    try {
+      const res = await fetch(`https://www.ndbc.noaa.gov/buoycam.php?station=${station}`, {
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!res.ok) {
+        console.error(`station ${station} returned HTTP ${res.status}`);
+        return null;
+      }
+      const buf = new Uint8Array(await res.arrayBuffer());
+      if (buf.length < 1000) {
+        console.error(`station ${station} returned only ${buf.length} bytes`);
+        return null;
+      }
+      return { station, sha256: createHash("sha256").update(buf).digest("hex"), bytes: buf.length };
+    } catch (err) {
+      console.error(`station ${station} failed: ${err}`);
+      return null;
+    }
+  }),
+);
+const frames = results.filter((f): f is Frame => f !== null);
+
+if (frames.length < 2) {
+  console.error(`only ${frames.length} of ${STATIONS.length} ocean cameras reachable; refusing to emit a round`);
+  process.exit(1);
+}
+
 const db = new Database("/storage/beacon/beacon.db", { create: true });
 db.exec(`
   CREATE TABLE IF NOT EXISTS rounds (
@@ -35,26 +67,6 @@ if (!keyRow) {
     keyRow.public_pem,
     keyRow.private_pem,
   );
-}
-
-const frames: { station: string; sha256: string; bytes: number }[] = [];
-for (const station of STATIONS) {
-  try {
-    const res = await fetch(`https://www.ndbc.noaa.gov/buoycam.php?station=${station}`, {
-      signal: AbortSignal.timeout(20_000),
-    });
-    if (!res.ok) continue;
-    const buf = new Uint8Array(await res.arrayBuffer());
-    if (buf.length < 1000) continue;
-    frames.push({ station, sha256: createHash("sha256").update(buf).digest("hex"), bytes: buf.length });
-  } catch (err) {
-    console.error(`station ${station} failed: ${err}`);
-  }
-}
-
-if (frames.length < 2) {
-  console.error(`only ${frames.length} of ${STATIONS.length} ocean cameras reachable; refusing to emit a round`);
-  process.exit(1);
 }
 
 const last = db.query("SELECT round, randomness FROM rounds ORDER BY round DESC LIMIT 1").get() as
