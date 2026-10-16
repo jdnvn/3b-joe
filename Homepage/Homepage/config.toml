@@ -2,5 +2,3 @@ color = "purple"
 output = true
 route = "/"
 route_type = "webpage"
-title = "Homepage"
-pinned = true

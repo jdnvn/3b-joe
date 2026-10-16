@@ -2,4 +2,3 @@ color = "teal"
 output = true
 route = "/guestbook/entries"
 route_type = "api"
-title = "Guestbook entries"
