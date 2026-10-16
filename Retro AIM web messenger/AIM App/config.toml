@@ -1,6 +1,5 @@
 color = "sky"
 output = true
 route = "/aim"
-route_auth = "public"
 route_type = "webpage"
 title = "AIM Messenger"

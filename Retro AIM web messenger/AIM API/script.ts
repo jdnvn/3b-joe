@@ -34,30 +34,7 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS idx_messages_to ON messages(to_id, id);
   CREATE INDEX IF NOT EXISTS idx_messages_from ON messages(from_id, id);
-  CREATE TABLE IF NOT EXISTS blocks (
-    user_id INTEGER NOT NULL,
-    blocked_id INTEGER NOT NULL,
-    PRIMARY KEY (user_id, blocked_id)
-  );
-  CREATE TABLE IF NOT EXISTS chat_messages (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    room TEXT NOT NULL,
-    user_id INTEGER NOT NULL,
-    body TEXT NOT NULL,
-    sent_at INTEGER NOT NULL
-  );
-  CREATE INDEX IF NOT EXISTS idx_chat_room ON chat_messages(room, id);
-  CREATE TABLE IF NOT EXISTS chat_presence (
-    room TEXT NOT NULL,
-    user_id INTEGER NOT NULL,
-    last_seen INTEGER NOT NULL,
-    PRIMARY KEY (room, user_id)
-  );
 `);
-
-try {
-  db.exec(`ALTER TABLE users ADD COLUMN warn_level INTEGER NOT NULL DEFAULT 0`);
-} catch {}
 
 const ONLINE_WINDOW_MS = 25_000;
 
@@ -156,8 +133,6 @@ type UserRow = {
   is_away: number;
   last_seen: number;
   is_bot: number;
-  warn_level: number;
-  created_at: number;
 };
 
 function isOnline(u: UserRow, now: number) {
@@ -171,9 +146,6 @@ function presence(u: UserRow, now: number) {
     away: !!u.is_away,
     awayMessage: u.away_message,
     profile: u.profile,
-    warnLevel: u.warn_level || 0,
-    idle: isOnline(u, now) && !u.is_bot ? Math.max(0, Math.floor((now - u.last_seen) / 1000)) : 0,
-    memberSince: u.created_at,
   };
 }
 
@@ -270,51 +242,15 @@ if (action === "removeBuddy") {
   respond(200, { ok: true });
 }
 
-if (action === "warn") {
-  const target = getUserByName.get(norm(String(req.screenName || ""))) as UserRow | null;
-  if (!target) respond(400, { error: "No user with that screen name exists." });
-  if (target!.id === me.id) respond(400, { error: "You cannot warn yourself." });
-  const level = Math.min(100, (target!.warn_level || 0) + 10);
-  db.prepare(`UPDATE users SET warn_level = ? WHERE id = ?`).run(level, target!.id);
-  db.prepare(`INSERT INTO messages (from_id, to_id, body, sent_at) VALUES (?, ?, ?, ?)`).run(
-    me.id,
-    target!.id,
-    `<b>[System]</b> You have been warned by ${me.screen_name}. Your warning level is now ${level}%.`,
-    now,
-  );
-  respond(200, { ok: true, warnLevel: level });
-}
-
-if (action === "block") {
-  const target = getUserByName.get(norm(String(req.screenName || ""))) as UserRow | null;
-  if (!target) respond(400, { error: "No user with that screen name exists." });
-  if (target!.id === me.id) respond(400, { error: "You cannot block yourself." });
-  if (req.blocked === false) {
-    db.prepare(`DELETE FROM blocks WHERE user_id = ? AND blocked_id = ?`).run(me.id, target!.id);
-  } else {
-    db.prepare(`INSERT OR IGNORE INTO blocks (user_id, blocked_id) VALUES (?, ?)`).run(me.id, target!.id);
-  }
-  respond(200, { ok: true, blocked: req.blocked !== false });
-}
-
 if (action === "send") {
   const target = getUserByName.get(norm(String(req.to || ""))) as UserRow | null;
   if (!target) respond(400, { error: "No user with that screen name exists." });
-  const iBlocked = db.prepare(`SELECT 1 FROM blocks WHERE user_id = ? AND blocked_id = ?`).get(me.id, target!.id);
-  if (iBlocked) respond(400, { error: `${target!.screen_name} is on your Block List. Unblock them to send a message.` });
-  const theyBlocked = db.prepare(`SELECT 1 FROM blocks WHERE user_id = ? AND blocked_id = ?`).get(target!.id, me.id);
-  if (theyBlocked) respond(400, { error: `${target!.screen_name} is not accepting messages from you.` });
   const body = String(req.body || "").slice(0, 4000);
   if (!body.trim()) respond(400, { error: "Empty message" });
   db.prepare(`INSERT INTO messages (from_id, to_id, body, sent_at) VALUES (?, ?, ?, ?)`).run(me.id, target!.id, body, now);
   const reply: any = { ok: true };
   if (target!.is_away) {
-    // AIM's away-message placeholders
-    const text = (target!.away_message || "I am away from my computer right now.")
-      .replace(/%n/g, me.screen_name)
-      .replace(/%d/g, new Date(now).toLocaleDateString("en-US"))
-      .replace(/%t/g, new Date(now).toLocaleTimeString("en-US"));
-    reply.autoResponse = { from: target!.screen_name, body: text };
+    reply.autoResponse = { from: target!.screen_name, body: target!.away_message || "I am away from my computer right now." };
   } else if (target!.is_bot) {
     const botText = botReply(norm(target!.screen_name), body);
     db.prepare(`INSERT INTO messages (from_id, to_id, body, sent_at) VALUES (?, ?, ?, ?)`).run(target!.id, me.id, botText, now + 1);
@@ -324,11 +260,6 @@ if (action === "send") {
 
 if (action === "sync") {
   const sinceId = Number(req.sinceId || 0);
-  const blockedRows = db
-    .prepare(`SELECT u.screen_name FROM blocks b JOIN users u ON u.id = b.blocked_id WHERE b.user_id = ?`)
-    .all(me.id) as { screen_name: string }[];
-  const blocked = blockedRows.map((b) => b.screen_name);
-  const blockedNorm = new Set(blocked.map(norm));
   const rows = db
     .prepare(
       `SELECT m.id, m.body, m.sent_at, fu.screen_name AS from_name, tu.screen_name AS to_name
@@ -339,93 +270,10 @@ if (action === "sync") {
   const buddyRows = db
     .prepare(`SELECT u.*, b.grp FROM buddies b JOIN users u ON u.id = b.buddy_id WHERE b.user_id = ? ORDER BY u.screen_name_norm`)
     .all(me.id) as (UserRow & { grp: string })[];
-  const dayStart = new Date(now);
-  dayStart.setHours(0, 0, 0, 0);
-  const sentToday = db
-    .prepare(`SELECT COUNT(*) AS n FROM messages WHERE from_id = ? AND sent_at >= ?`)
-    .get(me.id, dayStart.getTime()) as { n: number };
-  const receivedToday = db
-    .prepare(`SELECT COUNT(*) AS n FROM messages WHERE to_id = ? AND sent_at >= ?`)
-    .get(me.id, dayStart.getTime()) as { n: number };
-  const totalMembers = db.prepare(`SELECT COUNT(*) AS n FROM users`).get() as { n: number };
   respond(200, {
-    me: {
-      screenName: me.screen_name,
-      away: !!me.is_away,
-      awayMessage: me.away_message,
-      profile: me.profile,
-      warnLevel: me.warn_level || 0,
-      memberSince: me.created_at,
-    },
-    stats: {
-      sentToday: sentToday.n,
-      receivedToday: receivedToday.n,
-      totalMembers: totalMembers.n,
-    },
-    blocked,
-    buddies: buddyRows.map((b) => ({
-      ...presence(b, now),
-      group: b.grp,
-      blocked: blockedNorm.has(norm(b.screen_name)),
-      online: blockedNorm.has(norm(b.screen_name)) ? false : isOnline(b, now),
-    })),
-    messages: rows
-      .filter((r) => !blockedNorm.has(norm(r.from_name)))
-      .map((r) => ({ id: r.id, from: r.from_name, to: r.to_name, body: r.body, sentAt: r.sent_at })),
-  });
-}
-
-if (action === "directory") {
-  const q = norm(String(req.query || ""));
-  const rows = db
-    .prepare(
-      `SELECT * FROM users WHERE screen_name_norm LIKE ? AND id != ? ORDER BY is_bot DESC, last_seen DESC LIMIT 25`,
-    )
-    .all(`%${q}%`, me.id) as UserRow[];
-  respond(200, { results: rows.map((u) => presence(u, now)) });
-}
-
-if (action === "setBuddyGroup") {
-  const target = getUserByName.get(norm(String(req.screenName || ""))) as UserRow | null;
-  if (!target) respond(400, { error: "No user with that screen name exists." });
-  const group = String(req.group || "Buddies").slice(0, 40);
-  const r = db.prepare(`UPDATE buddies SET grp = ? WHERE user_id = ? AND buddy_id = ?`).run(group, me.id, target!.id);
-  if (r.changes === 0) respond(400, { error: `${target!.screen_name} is not on your Buddy List.` });
-  respond(200, { ok: true, group });
-}
-
-if (action === "chatSend" || action === "chatSync" || action === "chatLeave") {
-  const room = String(req.room || "").trim().slice(0, 60);
-  if (!room) respond(400, { error: "A chat room name is required." });
-  if (action === "chatLeave") {
-    db.prepare(`DELETE FROM chat_presence WHERE room = ? AND user_id = ?`).run(room, me.id);
-    respond(200, { ok: true });
-  }
-  db.prepare(`INSERT INTO chat_presence (room, user_id, last_seen) VALUES (?, ?, ?)
-              ON CONFLICT(room, user_id) DO UPDATE SET last_seen = excluded.last_seen`).run(room, me.id, now);
-  if (action === "chatSend") {
-    const body = String(req.body || "").slice(0, 4000);
-    if (!body.trim()) respond(400, { error: "Empty message" });
-    db.prepare(`INSERT INTO chat_messages (room, user_id, body, sent_at) VALUES (?, ?, ?, ?)`).run(room, me.id, body, now);
-    respond(200, { ok: true });
-  }
-  const sinceId = Number(req.sinceId || 0);
-  const msgs = db
-    .prepare(
-      `SELECT c.id, c.body, c.sent_at, u.screen_name FROM chat_messages c JOIN users u ON u.id = c.user_id
-       WHERE c.room = ? AND c.id > ? ORDER BY c.id ASC LIMIT 200`,
-    )
-    .all(room, sinceId) as any[];
-  const occupants = db
-    .prepare(
-      `SELECT u.screen_name FROM chat_presence p JOIN users u ON u.id = p.user_id
-       WHERE p.room = ? AND p.last_seen > ? ORDER BY u.screen_name_norm`,
-    )
-    .all(room, now - ONLINE_WINDOW_MS) as { screen_name: string }[];
-  respond(200, {
-    room,
-    occupants: occupants.map((o) => o.screen_name),
-    messages: msgs.map((m) => ({ id: m.id, from: m.screen_name, body: m.body, sentAt: m.sent_at })),
+    me: { screenName: me.screen_name, away: !!me.is_away, awayMessage: me.away_message, profile: me.profile },
+    buddies: buddyRows.map((b) => ({ ...presence(b, now), group: b.grp })),
+    messages: rows.map((r) => ({ id: r.id, from: r.from_name, to: r.to_name, body: r.body, sentAt: r.sent_at })),
   });
 }
 
