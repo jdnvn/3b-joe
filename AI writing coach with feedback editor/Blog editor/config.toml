@@ -1,0 +1,5 @@
+color = "purple"
+output = true
+route = "/blog-coach"
+route_type = "webpage"
+title = "Blog coach"

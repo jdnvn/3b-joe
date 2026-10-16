@@ -1,0 +1,1 @@
+API route `/api/drafts` (space auth). Requires the `x-3b-authenticated-email` header; all rows are keyed by that user. GET lists drafts (with previews); GET `?id=` returns one draft plus its latest review. POST body `{action: "save"|"delete", ...}` creates/updates/deletes. Data lives in SQLite at `/storage/blog/blog.db` on the exclusive `blog` volume.
