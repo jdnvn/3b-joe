@@ -1,4 +1,4 @@
-import Shirt from "./Shirt";
+import Motif from "./Motif";
 import { money, type Product, type Variant } from "./store";
 
 export type CartLine = { product: Product; variant: Variant; quantity: number };
@@ -33,59 +33,51 @@ export default function Cart({
         type="button"
         aria-label="Close cart"
         onClick={onClose}
-        className="flex-1 cursor-default bg-ink/20"
+        className="flex-1 cursor-default bg-ink/40 backdrop-blur-[2px]"
       />
-      <aside className="animate-in slide-in-from-right flex w-full max-w-md flex-col border-l border-rule bg-paper duration-200">
-        <header className="flex items-center justify-between border-b border-rule px-8 py-5">
-          <h2 className="text-[15px] font-medium">Cart</h2>
+      <aside className="animate-in slide-in-from-right flex w-full max-w-md flex-col border-l-2 border-ink bg-paper duration-200">
+        <header className="flex items-center justify-between border-b-2 border-ink px-6 py-5">
+          <h2 className="font-display text-xl uppercase">Your cart</h2>
           <button
             type="button"
             onClick={onClose}
-            className="font-mono text-[11px] text-muted transition hover:text-ink"
+            className="border-2 border-ink px-3 py-1 font-mono text-[11px] uppercase hover:bg-ink hover:text-paper"
           >
-            close
+            Close
           </button>
         </header>
 
-        <div className="flex-1 overflow-y-auto px-8">
+        <div className="flex-1 overflow-y-auto px-6">
           {lines.length === 0 ? (
-            <p className="py-20 text-center font-mono text-[12px] text-muted">
-              Nothing in here yet.
-            </p>
+            <p className="py-16 text-center text-sm text-ink/45">Nothing in here yet.</p>
           ) : (
             lines.map(({ product, variant, quantity }) => (
-              <div key={variant.id} className="flex gap-4 border-b border-rule py-6">
-                <div className="relative h-20 w-20 shrink-0 bg-card">
-                  <Shirt
-                    product={product}
-                    color={variant.color_hex}
-                    colorName={variant.color_name}
-                    ink={variant.ink_hex}
-                    compact
-                  />
+              <div key={variant.id} className="flex gap-4 border-b border-ink/15 py-5">
+                <div className="relative h-16 w-16 shrink-0 overflow-hidden border-2 border-ink bg-white">
+                  <Motif motif={product.motif} accent={product.accent} />
                 </div>
                 <div className="flex-1">
-                  <p className="text-[14px] font-medium">{product.name}</p>
-                  <p className="mt-1 font-mono text-[11px] text-muted">
-                    {variant.color_name} · {variant.label} · {money(variant.price_cents)}
+                  <p className="font-display text-sm uppercase">{product.name}</p>
+                  <p className="mt-1 font-mono text-[11px] tracking-[0.16em] uppercase text-ink/50">
+                    {variant.label} · {money(product.price_cents)}
                   </p>
-                  <div className="mt-3 flex items-center gap-4">
-                    <div className="flex items-center border border-rule font-mono text-[12px]">
+                  <div className="mt-3 flex items-center gap-3">
+                    <div className="flex items-center border-2 border-ink">
                       <button
                         type="button"
                         aria-label="Decrease quantity"
                         onClick={() => onQuantity(variant.id, quantity - 1)}
-                        className="px-2.5 py-1 text-muted transition hover:text-ink"
+                        className="px-2 py-0.5 hover:bg-ink hover:text-paper"
                       >
                         −
                       </button>
-                      <span className="w-7 text-center">{quantity}</span>
+                      <span className="w-8 text-center font-mono text-xs">{quantity}</span>
                       <button
                         type="button"
                         aria-label="Increase quantity"
-                        disabled={quantity >= 10}
+                        disabled={quantity >= Math.min(10, variant.stock)}
                         onClick={() => onQuantity(variant.id, quantity + 1)}
-                        className="px-2.5 py-1 text-muted transition hover:text-ink disabled:opacity-30"
+                        className="px-2 py-0.5 hover:bg-ink hover:text-paper disabled:opacity-25"
                       >
                         +
                       </button>
@@ -93,43 +85,42 @@ export default function Cart({
                     <button
                       type="button"
                       onClick={() => onQuantity(variant.id, 0)}
-                      className="font-mono text-[11px] text-muted underline underline-offset-4 transition hover:text-ink"
+                      className="font-mono text-[10px] tracking-[0.2em] uppercase text-ink/45 underline underline-offset-4 hover:text-volt"
                     >
-                      remove
+                      Remove
                     </button>
                   </div>
                 </div>
-                <span className="font-mono text-[12px]">
-                  {money(variant.price_cents * quantity)}
-                </span>
+                <span className="font-display text-sm">{money(product.price_cents * quantity)}</span>
               </div>
             ))
           )}
         </div>
 
-        <footer className="border-t border-rule px-8 py-6">
+        <footer className="border-t-2 border-ink px-6 py-5">
           <div className="flex items-baseline justify-between">
-            <span className="font-mono text-[11px] text-muted">Subtotal</span>
-            <span className="text-[20px] font-medium">{money(subtotal)}</span>
+            <span className="font-mono text-[11px] tracking-[0.22em] uppercase text-ink/55">Subtotal</span>
+            <span className="font-display text-2xl">{money(subtotal)}</span>
           </div>
-          <p className="mt-2 font-mono text-[11px] leading-relaxed text-muted">
+          <p className="mt-2 font-mono text-[10px] leading-relaxed tracking-[0.14em] uppercase text-ink/45">
             {subtotal === 0
               ? "Shipping calculated at checkout"
               : remaining > 0
                 ? `${money(remaining)} more for free standard shipping`
                 : "Free standard shipping unlocked"}
           </p>
-          {error && (
-            <p className="mt-4 font-mono text-[11px] leading-relaxed text-accent">{error}</p>
-          )}
+          {error && <p className="mt-3 font-mono text-[11px] leading-relaxed text-volt">{error}</p>}
           <button
             type="button"
             disabled={lines.length === 0 || pending}
             onClick={onCheckout}
-            className="mt-6 w-full bg-ink py-3.5 font-mono text-[12px] text-paper transition hover:bg-accent disabled:bg-rule disabled:text-muted"
+            className="hard-sm mt-4 w-full border-2 border-ink bg-ink px-4 py-4 font-display text-sm tracking-wide text-paper uppercase transition hover:bg-volt disabled:cursor-not-allowed disabled:bg-ink/20 disabled:text-ink/40 disabled:shadow-none"
           >
-            {pending ? "opening checkout…" : "checkout"}
+            {pending ? "Opening Stripe…" : "Checkout"}
           </button>
+          <p className="mt-3 text-center font-mono text-[10px] tracking-[0.14em] uppercase text-ink/40">
+            Card details handled by Stripe
+          </p>
         </footer>
       </aside>
     </div>

@@ -60,33 +60,27 @@ const rows = db
     {
       id: string;
       label: string;
-      available: number;
+      stock: number;
       name: string;
       description: string;
       price_cents: number;
-      printful_variant_id: number | null;
-      color_name: string;
     },
     string[]
   >(
-    `SELECT v.id, v.label, v.color_name, v.available, v.price_cents, v.printful_variant_id, p.name, p.description
+    `SELECT v.id, v.label, v.stock, p.name, p.description, p.price_cents
      FROM variants v JOIN products p ON p.id = v.product_id
      WHERE v.id IN (${placeholders}) AND p.active = 1`,
   )
   .all(...requested.keys());
 db.close();
 
-// Print-on-demand has no stock to run down, so the only reasons to refuse a line are that it is not
-// sold any more, has been switched off, or has no Printful variant to print.
 const unavailable: { variantId: string; reason: string }[] = [];
-for (const [variantId] of requested) {
+for (const [variantId, quantity] of requested) {
   const row = rows.find((candidate) => candidate.id === variantId);
   if (!row) {
     unavailable.push({ variantId, reason: "No longer sold" });
-  } else if (!row.available) {
-    unavailable.push({ variantId, reason: "Temporarily unavailable" });
-  } else if (!row.printful_variant_id) {
-    unavailable.push({ variantId, reason: "Not currently printable" });
+  } else if (row.stock < quantity) {
+    unavailable.push({ variantId, reason: row.stock === 0 ? "Sold out" : `Only ${row.stock} left` });
   }
 }
 if (unavailable.length > 0) {
@@ -130,7 +124,7 @@ rows.forEach((row, index) => {
   form.set(`${prefix}[quantity]`, String(quantity));
   form.set(`${prefix}[price_data][currency]`, "usd");
   form.set(`${prefix}[price_data][unit_amount]`, String(row.price_cents));
-  form.set(`${prefix}[price_data][product_data][name]`, `${row.name} — ${row.color_name} / ${row.label}`);
+  form.set(`${prefix}[price_data][product_data][name]`, `${row.name} — ${row.label}`);
   form.set(`${prefix}[price_data][product_data][description]`, row.description.slice(0, 240));
   form.set(`${prefix}[price_data][product_data][metadata][variant_id]`, row.id);
 });
