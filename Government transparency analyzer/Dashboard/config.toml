@@ -1,0 +1,5 @@
+color = "pink"
+output = true
+route = "/foia-dashboard"
+route_type = "webpage"
+title = "FOIA transparency dashboard"

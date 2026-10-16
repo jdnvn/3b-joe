@@ -1,0 +1,1 @@
+Space-private webpage at `/foia-dashboard`. "Ask the archive" chat panel (streams from the ask agent), plus a browsable list of scraped documents ranked by interest score with source/search/flagged-only filters and expandable per-document findings linking to the originals. Fetches data from the Findings API.

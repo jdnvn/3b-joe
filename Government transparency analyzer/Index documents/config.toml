@@ -1,0 +1,4 @@
+color = "green"
+links = ["Index documents"]
+connectors = [{ name = "rosie-openai-key", type = "openai" }]
+timeout = 300

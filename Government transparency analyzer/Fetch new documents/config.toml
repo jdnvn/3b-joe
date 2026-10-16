@@ -1,0 +1,3 @@
+color = "teal"
+timeout = 300
+links = ["Analyze documents (AI)", "Index documents"]

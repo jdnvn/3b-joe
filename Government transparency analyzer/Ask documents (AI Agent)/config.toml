@@ -1,0 +1,6 @@
+color = "purple"
+output = true
+route = "/foia-ask"
+route_auth = "space"
+connectors = [{ name = "anthropic-rosie", type = "anthropic" }, { name = "rosie-openai-key", type = "openai" }]
+timeout = 300

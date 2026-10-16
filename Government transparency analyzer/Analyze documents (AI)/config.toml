@@ -1,0 +1,4 @@
+color = "purple"
+links = ["Analyze documents (AI)", "Index documents"]
+connectors = [{ name = "anthropic-rosie", type = "anthropic" }]
+timeout = 300
