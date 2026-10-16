@@ -1,0 +1,4 @@
+color = "green"
+output = true
+route = "/beacon/update"
+route_type = "api"

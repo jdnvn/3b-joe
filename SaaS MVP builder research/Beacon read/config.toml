@@ -1,0 +1,4 @@
+color = "green"
+output = true
+route = "/beacon/data"
+route_type = "api"

@@ -1,0 +1,92 @@
+{
+  "get": {
+    "summary": "Read component health, 90 days of uptime history, and incidents",
+    "description": "Backs both the public status page and the operator console.",
+    "responses": {
+      "200": {
+        "description": "Current service status",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": ["initialised"],
+              "properties": {
+                "initialised": { "type": "boolean" },
+                "generated_at": { "type": "string", "format": "date-time" },
+                "stats": {
+                  "type": "object",
+                  "properties": {
+                    "overall": { "type": "string", "enum": ["operational", "degraded", "partial", "major", "maintenance"] },
+                    "active_incidents": { "type": "integer" },
+                    "incidents_90d": { "type": "integer" },
+                    "mttr_minutes": { "type": ["integer", "null"] },
+                    "uptime_90d": { "type": ["number", "null"] },
+                    "monitored_components": { "type": "integer" }
+                  }
+                },
+                "components": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": { "type": "string" },
+                      "name": { "type": "string" },
+                      "description": { "type": ["string", "null"] },
+                      "status": { "type": "string", "enum": ["operational", "degraded", "partial", "major", "maintenance"] },
+                      "monitored": { "type": "boolean" },
+                      "uptime_90d": { "type": ["number", "null"] },
+                      "latency_avg": { "type": ["integer", "null"] },
+                      "history": {
+                        "type": "array",
+                        "description": "One entry per day, oldest first, 90 entries.",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "day": { "type": "string", "format": "date" },
+                            "uptime": { "type": ["number", "null"] },
+                            "latency": { "type": ["integer", "null"] }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "incidents": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": { "type": "string" },
+                      "title": { "type": "string" },
+                      "status": { "type": "string", "enum": ["investigating", "identified", "monitoring", "resolved"] },
+                      "impact": { "type": "string", "enum": ["none", "minor", "major", "critical"] },
+                      "components": { "type": "array", "items": { "type": "string" } },
+                      "component_names": { "type": "array", "items": { "type": "string" } },
+                      "started_at": { "type": "string", "format": "date-time" },
+                      "resolved_at": { "type": ["string", "null"], "format": "date-time" },
+                      "updates": {
+                        "type": "array",
+                        "description": "Newest first.",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": { "type": "integer" },
+                            "at": { "type": "string", "format": "date-time" },
+                            "status": { "type": "string" },
+                            "body": { "type": "string" },
+                            "author": { "type": "string" }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "audit": { "type": "array", "items": { "type": "object" } }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

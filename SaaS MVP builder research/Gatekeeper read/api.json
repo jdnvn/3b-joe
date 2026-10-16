@@ -1,0 +1,96 @@
+{
+  "get": {
+    "summary": "Read the access-request queue, active grants, and audit trail",
+    "description": "Returns everything the Gatekeeper console renders. Pass format=csv for an access-review export instead of JSON.",
+    "parameters": [
+      { "name": "format", "in": "query", "required": false, "schema": { "type": "string", "enum": ["json", "csv"] }, "description": "csv returns an access-review export as a file download." }
+    ],
+    "responses": {
+      "200": {
+        "description": "Current state of the access programme",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": ["initialised"],
+              "properties": {
+                "initialised": { "type": "boolean", "description": "False until the seed step has created the database." },
+                "generated_at": { "type": "string", "format": "date-time" },
+                "viewer": { "type": "string", "description": "Authenticated email of the caller." },
+                "stats": {
+                  "type": "object",
+                  "properties": {
+                    "pending": { "type": "integer" },
+                    "active_grants": { "type": "integer" },
+                    "expiring_soon": { "type": "integer" },
+                    "denied_30d": { "type": "integer" },
+                    "high_risk_pending": { "type": "integer" },
+                    "median_decision_minutes": { "type": ["integer", "null"] },
+                    "standing_access_eliminated": { "type": "integer" }
+                  }
+                },
+                "systems": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": { "type": "string" },
+                      "name": { "type": "string" },
+                      "category": { "type": "string" },
+                      "criticality": { "type": "string", "enum": ["low", "medium", "high", "critical"] },
+                      "owner": { "type": "string" },
+                      "levels": { "type": "array", "items": { "type": "string" } },
+                      "max_hours": { "type": "integer" }
+                    }
+                  }
+                },
+                "requests": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": { "type": "string" },
+                      "requester": { "type": "string" },
+                      "system_id": { "type": "string" },
+                      "system_name": { "type": ["string", "null"] },
+                      "level": { "type": "string" },
+                      "duration_hours": { "type": "integer" },
+                      "justification": { "type": "string" },
+                      "ticket": { "type": ["string", "null"] },
+                      "status": { "type": "string", "enum": ["pending", "approved", "denied", "expired", "revoked"] },
+                      "risk_score": { "type": ["integer", "null"] },
+                      "risk_band": { "type": ["string", "null"], "enum": ["low", "medium", "high", "critical", null] },
+                      "risk_findings": { "type": "array", "items": { "type": "string" } },
+                      "recommended_hours": { "type": ["integer", "null"] },
+                      "ai_summary": { "type": ["string", "null"] },
+                      "created_at": { "type": "string", "format": "date-time" },
+                      "decided_at": { "type": ["string", "null"], "format": "date-time" },
+                      "decided_by": { "type": ["string", "null"] },
+                      "decision_note": { "type": ["string", "null"] },
+                      "expires_at": { "type": ["string", "null"], "format": "date-time" }
+                    }
+                  }
+                },
+                "audit": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": { "type": "integer" },
+                      "at": { "type": "string", "format": "date-time" },
+                      "actor": { "type": "string" },
+                      "action": { "type": "string" },
+                      "entity_id": { "type": "string" },
+                      "detail": { "type": ["string", "null"] }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "text/csv": { "schema": { "type": "string", "description": "Access-review export, one row per request." } }
+        }
+      }
+    }
+  }
+}

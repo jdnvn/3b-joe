@@ -1,0 +1,4 @@
+color = "green"
+output = true
+route = "/status"
+route_type = "webpage"

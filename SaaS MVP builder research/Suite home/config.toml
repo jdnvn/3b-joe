@@ -1,0 +1,4 @@
+color = "purple"
+output = true
+route = "/suite"
+route_type = "webpage"

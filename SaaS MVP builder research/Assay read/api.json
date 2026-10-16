@@ -1,0 +1,80 @@
+{
+  "get": {
+    "summary": "Read the vendor review pipeline, portfolio, and audit trail",
+    "responses": {
+      "200": {
+        "description": "Current state of the third-party risk programme",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": ["initialised"],
+              "properties": {
+                "initialised": { "type": "boolean" },
+                "generated_at": { "type": "string", "format": "date-time" },
+                "viewer": { "type": "string" },
+                "stats": {
+                  "type": "object",
+                  "properties": {
+                    "in_flight": { "type": "integer" },
+                    "awaiting_ai": { "type": "integer" },
+                    "approved": { "type": "integer" },
+                    "rejected": { "type": "integer" },
+                    "reviews_due": { "type": "integer" },
+                    "overdue": { "type": "integer" },
+                    "portfolio_spend": { "type": "integer" },
+                    "pii_processors": { "type": "integer" },
+                    "no_scim": { "type": "integer" },
+                    "median_days_to_decision": { "type": ["number", "null"] }
+                  }
+                },
+                "vendors": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": { "type": "string" },
+                      "name": { "type": "string" },
+                      "url": { "type": ["string", "null"] },
+                      "category": { "type": "string" },
+                      "owner": { "type": "string" },
+                      "requested_by": { "type": "string" },
+                      "data_classes": { "type": "array", "items": { "type": "string" } },
+                      "touches_pii": { "type": "boolean" },
+                      "touches_prod": { "type": "boolean" },
+                      "sso": { "type": "boolean" },
+                      "scim": { "type": "boolean" },
+                      "annual_cost": { "type": ["integer", "null"] },
+                      "stage": { "type": "string", "enum": ["intake", "reviewing", "questions", "approved", "rejected"] },
+                      "inherent_risk": { "type": ["integer", "null"] },
+                      "residual_risk": { "type": ["integer", "null"] },
+                      "tier": { "type": ["string", "null"] },
+                      "ai_summary": { "type": ["string", "null"] },
+                      "ai_findings": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "severity": { "type": "string", "enum": ["Critical", "High", "Medium", "Low"] },
+                            "title": { "type": "string" },
+                            "detail": { "type": "string" },
+                            "control": { "type": "string" }
+                          }
+                        }
+                      },
+                      "ai_questions": { "type": "array", "items": { "type": "string" } },
+                      "created_at": { "type": "string", "format": "date-time" },
+                      "reviewed_at": { "type": ["string", "null"], "format": "date-time" },
+                      "next_review": { "type": ["string", "null"], "format": "date-time" }
+                    }
+                  }
+                },
+                "audit": { "type": "array", "items": { "type": "object" } }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+color = "orange"
+output = true
+route = "/gatekeeper/submit"
+route_type = "api"
+links = ["Gatekeeper risk score"]

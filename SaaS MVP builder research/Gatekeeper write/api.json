@@ -1,0 +1,77 @@
+{
+  "post": {
+    "summary": "Submit an access request, decide one, or revoke a live grant",
+    "description": "All Gatekeeper mutations go through this endpoint. The caller's authenticated email is used as the requester or approver; it is never taken from the body. Submissions return the payload that the risk-scoring step consumes.",
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "oneOf": [
+              {
+                "title": "Submit a request",
+                "type": "object",
+                "required": ["action", "system_id", "level", "duration_hours", "justification"],
+                "properties": {
+                  "action": { "type": "string", "const": "submit" },
+                  "system_id": { "type": "string" },
+                  "level": { "type": "string", "description": "Must be one of the system's declared levels." },
+                  "duration_hours": { "type": "integer", "minimum": 1, "maximum": 168 },
+                  "justification": { "type": "string", "minLength": 15 },
+                  "ticket": { "type": ["string", "null"] }
+                }
+              },
+              {
+                "title": "Decide a pending request",
+                "type": "object",
+                "required": ["action", "request_id", "decision"],
+                "properties": {
+                  "action": { "type": "string", "const": "decide" },
+                  "request_id": { "type": "string" },
+                  "decision": { "type": "string", "enum": ["approve", "deny"] },
+                  "granted_hours": { "type": "integer", "minimum": 1, "maximum": 168, "description": "Defaults to the requested duration. Approvers may shorten it." },
+                  "note": { "type": "string" }
+                }
+              },
+              {
+                "title": "Revoke an active grant",
+                "type": "object",
+                "required": ["action", "request_id"],
+                "properties": {
+                  "action": { "type": "string", "const": "revoke" },
+                  "request_id": { "type": "string" },
+                  "note": { "type": "string" }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "description": "Decision or revocation recorded",
+        "content": { "application/json": { "schema": { "type": "object", "properties": { "ok": { "type": "boolean" }, "request": { "type": "object" } } } } }
+      },
+      "201": {
+        "description": "Request created and queued for risk scoring",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "ok": { "type": "boolean" },
+                "scoring": { "type": "boolean" },
+                "request": { "type": "object", "properties": { "id": { "type": "string" }, "status": { "type": "string" }, "system": { "type": "string" }, "level": { "type": "string" }, "duration_hours": { "type": "integer" } } },
+                "request_for_scoring": { "type": "object", "description": "Consumed by the Gatekeeper risk score step." }
+              }
+            }
+          }
+        }
+      },
+      "400": { "description": "Validation failed", "content": { "application/json": { "schema": { "type": "object", "properties": { "error": { "type": "string" } } } } } },
+      "404": { "description": "Unknown request", "content": { "application/json": { "schema": { "type": "object", "properties": { "error": { "type": "string" } } } } } },
+      "409": { "description": "Already decided, or the approver is the requester", "content": { "application/json": { "schema": { "type": "object", "properties": { "error": { "type": "string" } } } } } }
+    }
+  }
+}

@@ -1,0 +1,4 @@
+color = "teal"
+links = ["Assay apply review"]
+connectors = [{ name = "anthropic-rosie", type = "anthropic" }]
+timeout = 240

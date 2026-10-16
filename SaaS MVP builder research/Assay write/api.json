@@ -1,0 +1,67 @@
+{
+  "post": {
+    "summary": "Submit a vendor for review, record a reviewer decision, or accept a finding",
+    "description": "All Assay mutations go through this endpoint. Submissions return the payload consumed by the AI review step.",
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "oneOf": [
+              {
+                "title": "Submit a vendor",
+                "type": "object",
+                "required": ["action", "name", "data_classes", "evidence_text"],
+                "properties": {
+                  "action": { "type": "string", "const": "submit" },
+                  "name": { "type": "string", "minLength": 2 },
+                  "url": { "type": ["string", "null"] },
+                  "category": { "type": "string" },
+                  "owner": { "type": "string", "description": "Business owner; defaults to the caller." },
+                  "annual_cost": { "type": ["integer", "null"] },
+                  "data_classes": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+                  "touches_pii": { "type": "boolean" },
+                  "touches_prod": { "type": "boolean" },
+                  "sso": { "type": "boolean" },
+                  "scim": { "type": "boolean" },
+                  "evidence_text": { "type": "string", "minLength": 60, "description": "Security documentation the assessment reads." }
+                }
+              },
+              {
+                "title": "Record a decision",
+                "type": "object",
+                "required": ["action", "vendor_id", "decision"],
+                "properties": {
+                  "action": { "type": "string", "const": "decide" },
+                  "vendor_id": { "type": "string" },
+                  "decision": { "type": "string", "enum": ["approve", "reject", "questions"] },
+                  "note": { "type": "string" },
+                  "review_in_months": { "type": "integer", "minimum": 1, "maximum": 36 }
+                }
+              },
+              {
+                "title": "Accept a finding as a known risk",
+                "type": "object",
+                "required": ["action", "vendor_id", "finding"],
+                "properties": {
+                  "action": { "type": "string", "const": "accept_risk" },
+                  "vendor_id": { "type": "string" },
+                  "finding": { "type": "string" }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    "responses": {
+      "200": { "description": "Decision recorded", "content": { "application/json": { "schema": { "type": "object", "properties": { "ok": { "type": "boolean" }, "vendor": { "type": "object" } } } } } },
+      "201": {
+        "description": "Vendor created and queued for assessment",
+        "content": { "application/json": { "schema": { "type": "object", "properties": { "ok": { "type": "boolean" }, "reviewing": { "type": "boolean" }, "vendor": { "type": "object" }, "vendor_for_review": { "type": "object" } } } } }
+      },
+      "400": { "description": "Validation failed", "content": { "application/json": { "schema": { "type": "object", "properties": { "error": { "type": "string" } } } } } },
+      "404": { "description": "Unknown vendor", "content": { "application/json": { "schema": { "type": "object", "properties": { "error": { "type": "string" } } } } } }
+    }
+  }
+}

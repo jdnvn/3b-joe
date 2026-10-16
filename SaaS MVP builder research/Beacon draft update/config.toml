@@ -1,0 +1,7 @@
+color = "green"
+output = true
+route = "/beacon/draft"
+route_auth = "space"
+route_type = "api"
+connectors = [{ name = "anthropic-rosie", type = "anthropic" }]
+timeout = 120

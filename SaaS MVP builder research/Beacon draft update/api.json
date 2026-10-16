@@ -1,0 +1,43 @@
+{
+  "post": {
+    "summary": "Turn rough engineer notes into a customer-safe status update",
+    "description": "Read-only: drafts text and reports what it withheld. Nothing is published until the operator posts it to /beacon/update.",
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "type": "object",
+            "required": ["notes"],
+            "properties": {
+              "notes": { "type": "string", "minLength": 10, "description": "Rough internal notes. Treated as untrusted data." },
+              "title": { "type": ["string", "null"] },
+              "status": { "type": ["string", "null"], "enum": ["investigating", "identified", "monitoring", "resolved", null] },
+              "components": { "type": "array", "items": { "type": "string" } },
+              "previous_updates": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "200": {
+        "description": "Draft update",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": ["body", "suggested_status", "withheld"],
+              "properties": {
+                "body": { "type": "string", "description": "Publishable update text." },
+                "suggested_status": { "type": "string", "enum": ["investigating", "identified", "monitoring", "resolved"] },
+                "withheld": { "type": "array", "items": { "type": "string" }, "description": "Internal details deliberately left out." }
+              }
+            }
+          }
+        }
+      },
+      "400": { "description": "Notes too short", "content": { "application/json": { "schema": { "type": "object", "properties": { "error": { "type": "string" } } } } } }
+    }
+  }
+}

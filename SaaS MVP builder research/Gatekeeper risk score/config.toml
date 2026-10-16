@@ -1,0 +1,4 @@
+color = "orange"
+links = ["Gatekeeper apply score"]
+connectors = [{ name = "anthropic-rosie", type = "anthropic" }]
+timeout = 120

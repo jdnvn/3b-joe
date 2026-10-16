@@ -1,0 +1,4 @@
+color = "green"
+timeout = 120
+cron = "*/5 * * * *"
+links = ["Beacon monitor record"]

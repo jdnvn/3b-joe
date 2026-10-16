@@ -1,0 +1,2 @@
+color = "teal"
+cron = "0 8 * * *"

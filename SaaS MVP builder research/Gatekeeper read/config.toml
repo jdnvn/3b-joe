@@ -1,0 +1,4 @@
+color = "orange"
+output = true
+route = "/gatekeeper/data"
+route_type = "api"

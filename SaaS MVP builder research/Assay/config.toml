@@ -1,0 +1,4 @@
+color = "teal"
+output = true
+route = "/assay"
+route_type = "webpage"

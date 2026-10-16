@@ -1,0 +1,4 @@
+color = "teal"
+output = true
+route = "/assay/data"
+route_type = "api"
