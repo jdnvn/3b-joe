@@ -1,0 +1,4 @@
+color = "amber"
+output = true
+route = "/slots"
+route_auth = "public"
