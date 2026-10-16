@@ -1,0 +1,5 @@
+color = "sky"
+output = true
+route = "/spending"
+route_type = "webpage"
+title = "Spending dashboard"

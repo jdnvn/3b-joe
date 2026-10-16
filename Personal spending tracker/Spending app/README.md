@@ -1,0 +1,1 @@
+React dashboard at `/spending`: monthly trend, category breakdown with transaction filtering, budgets editor, recurring charges, and AI insights. Calls the sibling routes `/finance-api`, `/insights-api`, links to `/connect-bank`.

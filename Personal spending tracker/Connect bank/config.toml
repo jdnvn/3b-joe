@@ -1,0 +1,7 @@
+color = "teal"
+output = true
+route = "/connect-bank"
+route_auth = "space"
+route_type = "webpage"
+title = "Connect bank accounts"
+connectors = [{ name = "plaid", type = "plaid" }]

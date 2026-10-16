@@ -1,0 +1,1 @@
+JSON API at `/finance-api`, selected by `?resource=`: `summary`, `transactions` (optional `category`), `budgets` (GET/PUT; PUT with limit ≤ 0 deletes), `recurring`. `months` query param controls the window (default 6).

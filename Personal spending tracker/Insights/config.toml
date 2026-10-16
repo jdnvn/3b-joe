@@ -1,0 +1,6 @@
+color = "pink"
+output = true
+route = "/insights-api"
+route_auth = "space"
+connectors = [{ name = "anthropic-rosie", type = "anthropic" }]
+timeout = 120
