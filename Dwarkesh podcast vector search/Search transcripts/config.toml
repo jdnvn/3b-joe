@@ -1,0 +1,8 @@
+color = "teal"
+output = true
+route = "/dwarkesh-search"
+route_auth = "space"
+route_type = "api"
+title = "Search API"
+connectors = [{ name = "rosie-openai-key", type = "openai" }]
+timeout = 60

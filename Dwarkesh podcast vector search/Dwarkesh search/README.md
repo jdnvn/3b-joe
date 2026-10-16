@@ -1,0 +1,3 @@
+The search interface, served at `/dwarkesh` (space members only). A single-page React app: type a question in plain language, get the most semantically similar transcript passages, each with its chapter, timestamp, a link to the Substack transcript, and a YouTube link seeked to that chapter.
+
+It renders immediately and fetches from [Search transcripts](<../Search transcripts/script.ts>) client-side: `/dwarkesh-search` with no query returns the episode index shown on the landing state, and `/dwarkesh-search?q=…` returns ranked passages. Clicking an episode title filters the search to that episode; `/` focuses the search box; the query is mirrored into the URL so a search can be shared.

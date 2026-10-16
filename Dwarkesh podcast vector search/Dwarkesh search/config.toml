@@ -1,0 +1,5 @@
+color = "orange"
+output = true
+route = "/dwarkesh"
+route_type = "webpage"
+title = "Dwarkesh transcript search"

@@ -1,0 +1,64 @@
+{
+  "get": {
+    "summary": "Semantic search across Dwarkesh Podcast transcripts",
+    "parameters": [
+      { "name": "q", "in": "query", "required": false, "schema": { "type": "string" }, "description": "Search query; omit for index status" },
+      { "name": "limit", "in": "query", "required": false, "schema": { "type": "integer", "default": 12, "maximum": 50 } },
+      { "name": "episode", "in": "query", "required": false, "schema": { "type": "string" }, "description": "Restrict to one episode slug" }
+    ],
+    "responses": {
+      "200": {
+        "description": "Ranked passages",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "query": { "type": "string" },
+                "passages": { "type": "integer" },
+                "episodes_searched": { "type": "integer" },
+                "episodes": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "slug": { "type": "string" },
+                      "title": { "type": "string" },
+                      "date": { "type": "string" },
+                      "url": { "type": "string" },
+                      "chunks": { "type": "integer" }
+                    }
+                  }
+                },
+                "results": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "score": { "type": "number" },
+                      "text": { "type": "string" },
+                      "speaker": { "type": "string" },
+                      "chapter": { "type": "string" },
+                      "timestamp": { "type": "string" },
+                      "seconds": { "type": "integer" },
+                      "watch": { "type": ["string", "null"] },
+                      "episode": {
+                        "type": "object",
+                        "properties": {
+                          "slug": { "type": "string" },
+                          "title": { "type": "string" },
+                          "date": { "type": "string" },
+                          "url": { "type": "string" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

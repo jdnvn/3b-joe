@@ -1,0 +1,4 @@
+color = "purple"
+cron = "0 7 * * *"
+connectors = [{ name = "rosie-openai-key", type = "openai" }]
+timeout = 300
