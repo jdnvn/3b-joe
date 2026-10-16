@@ -1,0 +1,6 @@
+color = "orange"
+output = true
+route = "/solidroad/api/customer"
+route_auth = "space"
+connectors = [{ name = "anthropic-rosie", type = "anthropic" }]
+timeout = 300

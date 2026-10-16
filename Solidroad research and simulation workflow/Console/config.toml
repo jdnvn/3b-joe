@@ -1,0 +1,6 @@
+color = "purple"
+output = true
+route = "/solidroad"
+route_type = "webpage"
+title = "CX Simulator"
+timeout = 60

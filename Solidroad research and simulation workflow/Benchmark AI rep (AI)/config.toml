@@ -1,0 +1,6 @@
+color = "sky"
+output = true
+route = "/solidroad/api/benchmark"
+route_auth = "space"
+connectors = [{ name = "anthropic-rosie", type = "anthropic" }]
+timeout = 300

@@ -1,0 +1,11 @@
+{
+  "provider": "anthropic",
+  "model": "claude-sonnet-5",
+  "effort": "low",
+  "thinking": { "type": "disabled" },
+  "limits": {
+    "maxSteps": 120,
+    "tokenBudget": 2000000,
+    "maxOutputTokens": 1200
+  }
+}

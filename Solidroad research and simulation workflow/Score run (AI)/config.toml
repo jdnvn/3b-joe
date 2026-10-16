@@ -1,0 +1,6 @@
+color = "green"
+output = true
+route = "/solidroad/api/score"
+route_auth = "space"
+connectors = [{ name = "anthropic-rosie", type = "anthropic" }]
+timeout = 180

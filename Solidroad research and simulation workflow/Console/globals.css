@@ -1,0 +1,21 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@source "./*.tsx";
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..800&family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap");
+
+@theme {
+  --font-display: "Fraunces", serif;
+  --font-mono: "IBM Plex Mono", monospace;
+  --color-ink: #0e1116;
+  --color-panel: #171c24;
+  --color-panel-2: #1e242e;
+  --color-line: #2b3340;
+  --color-cream: #f2ead9;
+  --color-fade: #97a1af;
+  --color-signal: #ff5c1f;
+  --color-mint: #5adfae;
+  --color-gold: #eab308;
+}
+
+html { background: var(--color-ink); }
+body { font-family: var(--font-mono); }
