@@ -1,0 +1,3 @@
+Weekly autonomous research agent. Triggered by [Start research cycle](<../Start research cycle/README.md>), it self-loops (one model request per run) until the cycle is done: it picks a live problem at the frontier of software engineering, surveys prior art via web search and page fetches, optionally runs code experiments with its `runCommand` tool, and publishes a cited writeup.
+
+State: the `research` volume (`/storage/research`) holds `ledger.md` (cross-cycle memory) and one `<topic-slug>/` directory per project (`paper.md`, `NOTES.md`, code). Transcripts live on the `conversations` volume. Tools are one file each under [tools/](tools/). Behavior is defined in [system.md](system.md); budgets in [model.json](model.json). Requires an Anthropic connector.

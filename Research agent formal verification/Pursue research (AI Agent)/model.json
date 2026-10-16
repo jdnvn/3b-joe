@@ -1,0 +1,11 @@
+{
+  "provider": "anthropic",
+  "model": "claude-opus-5",
+  "effort": "high",
+  "thinking": { "type": "adaptive", "display": "summarized" },
+  "limits": {
+    "maxSteps": 250,
+    "tokenBudget": 20000000,
+    "maxOutputTokens": 64000
+  }
+}

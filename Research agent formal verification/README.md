@@ -1,0 +1,5 @@
+An autonomous research harness inspired by [Anthropic's FLT formalization](https://www.anthropic.com/research/formalizing-fermats-last-theorem): a largely-unsupervised agent that, once a week, picks a live problem at the frontier of software engineering, digs into prior art, optionally runs code experiments, and publishes a cited writeup with a unique take.
+
+Flow: [Start research cycle](<Start research cycle/README.md>) (cron, Mondays 14:00 UTC) → [Pursue research (AI Agent)](<Pursue research (AI Agent)/README.md>) (self-looping; Anthropic connector; web search, page fetch, sandbox code execution, workspace file tools) → output on the shared `research` volume → browsed via [Research library](<Research library/README.md>) at `/research` (space members).
+
+Durable state: `research` volume — `ledger.md` (cross-cycle memory) and one `<topic-slug>/` dir per project (`paper.md` with bibliography, `NOTES.md`, experiment code). To change the agent's mandate edit its `system.md`; budgets in its `model.json`; schedule in the kickoff step's `config.toml`.

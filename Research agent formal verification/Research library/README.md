@@ -1,0 +1,1 @@
+Webpage at `/research` (space members) that browses the agent's output on the read-only `research` volume: the cycle ledger, one card per project, and a file viewer (`?p=<path>`) that renders Markdown via `marked` and shows code/data as preformatted text.

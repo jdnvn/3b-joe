@@ -1,0 +1,6 @@
+color = "green"
+output = true
+route = "/research"
+route_auth = "space"
+route_type = "webpage"
+title = "Research library"

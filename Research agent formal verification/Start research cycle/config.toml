@@ -1,0 +1,3 @@
+color = "teal"
+cron = "0 14 * * 1"
+links = ["Pursue research (AI Agent)"]

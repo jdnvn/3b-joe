@@ -1,0 +1,1 @@
+Kicks off a weekly research cycle (Mondays 14:00 UTC). Emits a small kickoff JSON with the date; the agent takes it from there and picks its own problem. Can also be run manually to start a cycle on demand.
