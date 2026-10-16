@@ -22,7 +22,7 @@ graph LR
 
 **Data sources.** Both are open city data, no credentials:
 
-- [Boston Segments (SAM)](https://gisportal.boston.gov/arcgis/rest/services/Infrastructure/OpenData/MapServer/8) — block-scoped centrelines carrying the address range on each side.
+- [Boston Segments (SAM)](https://data.boston.gov/dataset/boston-street-segments-sam-system) — block-scoped centrelines carrying the address range on each side.
 - [Street Sweeping Schedules](https://data.boston.gov/dataset/street-sweeping-schedules) — updated daily, resolved through the CKAN API.
 
 **Why these two.** The join between them is arithmetic rather than guesswork, and that's the whole design. The schedule's `losta`/`hista` are distances in feet along the street, which match the measured centreline to a fraction of a percent, so blocks can be cut exactly. Address-range parity says which kerb is the odd side, so nothing has to trust a hand-entered `side` field. And because SAM segments stop at intersections, a schedule's colour cannot run around a corner onto a street swept on a different day. The earlier build, which matched the legacy app's sidewalk geojson by cross-street name, got both of those wrong: an audit of Shawmut Ave against house-number parity found 27 of 160 segments on the physically wrong side, and Friday's colour visibly bled up perpendicular streets.

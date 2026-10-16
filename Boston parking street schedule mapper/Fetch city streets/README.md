@@ -2,13 +2,15 @@ Fetches Boston's official street centrelines and publishes them as the geometric
 
 Runs weekly (`0 6 * * 1`), and can be run by hand whenever the city's data changes.
 
-**Source.** The SAM (Street Address Management) `Boston Segments` layer, paged 2,000 features at a time:
+**Source.** The official [Boston Street Segments (SAM System)](https://data.boston.gov/dataset/boston-street-segments-sam-system) dataset, fetched from Analyze Boston's CKAN datastore in pages of 2,000 records sorted by `_id`:
 
 ```
-https://gisportal.boston.gov/arcgis/rest/services/Infrastructure/OpenData/MapServer/8
+https://data.boston.gov/api/3/action/datastore_search?resource_id=6fa7932b-7bc8-42bc-9250-168d5f5dc1ad
 ```
 
-No credentials — it's an open ArcGIS REST endpoint.
+No credentials are required. This city-maintained copy includes SAM segment IDs, address ranges, and longitude/latitude `shape_wkt` geometry. It replaces the ArcGIS query endpoint, which was timing out even for tiny requests. WKT paths are converted to the existing coordinate format; as before, the first path of multipart segments is retained.
+
+Transient network failures and HTTP 408/429/5xx responses (500, 502, 503, 504) receive up to two retries with 1- and 2-second backoff. Requests have a 25-second socket timeout within a 270-second download budget. Every page must match the exact reported count, and a changing total aborts the run. Invalid geometry also aborts; failed runs leave the previous published file untouched.
 
 **Why this layer.** Two of its properties are what make correct block-and-side matching possible:
 
