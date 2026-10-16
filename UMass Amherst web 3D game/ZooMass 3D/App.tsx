@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { buildWorld, pointInPoly, type Landmark, type Collider } from './world';
 import { fetchCampus, type Center } from './data';
+import { Multiplayer, selfId } from './multiplayer';
 
 export const CAMPUSES: Record<string, { name: string; lat: number; lon: number }> = {
   umass: { name: 'UMass Amherst', lat: 42.38995, lon: -72.5266 },
@@ -58,6 +59,15 @@ export default function App() {
   const [debug, setDebug] = useState('starting');
   const campus = useRef(typeof window !== 'undefined' ? activeCampus() : null!);
   const [drone, setDrone] = useState(false);
+  const [others, setOthers] = useState(0);
+  const [name, setName] = useState(() =>
+    typeof window === 'undefined'
+      ? ''
+      : (localStorage.getItem('zoomass-player-name') ?? `Minuteman ${Math.floor(Math.random() * 900 + 100)}`),
+  );
+  const nameRef = useRef(name);
+  nameRef.current = name;
+  const mpRef = useRef<Multiplayer | null>(null);
   const playingRef = useRef(false);
   playingRef.current = playing;
   const startRef = useRef<() => void>(() => {});
@@ -277,6 +287,30 @@ export default function App() {
         eye.v = up ? 12 : phys.eye;
         setDrone(up);
       };
+      // Multiplayer: coordinates only line up between clients in the same
+      // render mode, so the channel keys on campus + mode.
+      const mp = new Multiplayer(
+        scene,
+        `${campus.current.slug}:${useTiles ? 'tiles' : 'osm'}`,
+        selfId(),
+        nameRef.current,
+        useTiles ? 1 : 0.5,
+        setOthers,
+      );
+      mpRef.current = mp;
+      cleanups.push(
+        mp.start(() => ({
+          x: camera.position.x,
+          y: camera.position.y,
+          z: camera.position.z,
+          yaw,
+          eye: eye.v,
+        })),
+      );
+      cleanups.push(() => {
+        mpRef.current = null;
+      });
+
       const joy = { active: false, id: -1, x: 0, y: 0 };
       const look = { id: -1, lastX: 0, lastY: 0 };
       let jumpQueued = false;
@@ -565,6 +599,7 @@ export default function App() {
           setNearby(name);
         }
 
+        mp.update(dt);
         if (tiles) {
           camera.updateMatrixWorld();
           tiles.update();
@@ -582,6 +617,11 @@ export default function App() {
       for (const fn of cleanups) fn();
     };
   }, []);
+
+  useEffect(() => {
+    localStorage.setItem('zoomass-player-name', name);
+    mpRef.current?.setName(name.trim() || 'Minuteman');
+  }, [name]);
 
   const campusName = campus.current?.name ?? 'UMass Amherst';
   const campusSlug = campus.current?.slug ?? 'umass';
@@ -642,6 +682,18 @@ export default function App() {
                 </option>
               ))}
             </select>
+            <input
+              className="mt-3 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-800"
+              value={name}
+              maxLength={24}
+              placeholder="Your name"
+              onChange={(e) => setName(e.target.value)}
+            />
+            <div className="mt-2 text-xs font-semibold text-stone-500">
+              {others === 0
+                ? 'No one else here yet — share the link'
+                : `${others} other player${others === 1 ? '' : 's'} on this campus`}
+            </div>
             {isTouch ? (
               <p className="mt-4 text-sm text-stone-700">
                 Tap outside this card to start. Move with the <b>left joystick</b>, drag to{' '}
@@ -661,7 +713,7 @@ export default function App() {
         <>
           <div className="pointer-events-none absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/80 ring-1 ring-black/30" />
           <div className="pointer-events-none absolute left-4 top-4 rounded-lg bg-black/40 px-3 py-1.5 text-xs font-semibold text-white">
-            ZooMass 3D · {campusName}
+            ZooMass 3D · {campusName} · {others + 1} online
           </div>
           {mode === 'tiles' && (
             <button

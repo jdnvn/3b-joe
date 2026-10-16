@@ -1,0 +1,7 @@
+color = "purple"
+output = true
+route = "/zoomass-presence"
+route_auth = "space"
+route_type = "api"
+title = "ZooMass presence"
+timeout = 15
