@@ -21,5 +21,3 @@ RUN \
 CMD ./bun ./script.ts
 
 VOLUME ["store:concurrency=exclusive"]
-
-VOLUME ["printfiles:ro"]

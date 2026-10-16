@@ -1,5 +1,5 @@
 color = "red"
 output = true
 route = "/store-admin"
-route_auth = "space"
 route_type = "webpage"
+route_auth = "space"

@@ -1,183 +1,5 @@
 import { Database } from "bun:sqlite";
-import { mkdirSync, readFileSync } from "node:fs";
-
-const BASE_GARMENT = "Unisex Staple T-Shirt | Bella + Canvas 3001";
-const PRICES = { S: 3200, M: 3200, L: 3200, XL: 3200, "2XL": 3400 } as const;
-
-type Size = keyof typeof PRICES;
-type Color = {
-  id: string;
-  name: string;
-  hex: string;
-  variants: Record<Size, number>;
-};
-
-type Seed = {
-  id: string;
-  name: string;
-  tagline: string;
-  description: string;
-  design: string;
-  defaultColor: string;
-};
-
-const variants = (S: number, M: number, L: number, XL: number, XXL: number) => ({
-  S,
-  M,
-  L,
-  XL,
-  "2XL": XXL,
-});
-
-const COLORS: Color[] = [
-  { id: "teal", name: "Heather Deep Teal", hex: "#315e62", variants: variants(8481, 8482, 8483, 8484, 8485) },
-  { id: "navy", name: "Navy", hex: "#18243d", variants: variants(4111, 4112, 4113, 4114, 4115) },
-  { id: "military", name: "Military Green", hex: "#59624c", variants: variants(17203, 17204, 17205, 17206, 17209) },
-  { id: "berry", name: "Berry", hex: "#9b3458", variants: variants(4041, 4042, 4043, 4044, 4045) },
-  { id: "mauve", name: "Heather Mauve", hex: "#a87583", variants: variants(18635, 18636, 18637, 18638, 18639) },
-  { id: "asphalt", name: "Asphalt", hex: "#55565a", variants: variants(4031, 4032, 4033, 4034, 4035) },
-];
-
-// Descriptions never name a garment colour — colour is the shopper's choice, so the copy would
-// contradict the picker.
-const CATALOGUE: Seed[] = [
-  {
-    id: "tee-forget-code-exists",
-    name: "forget that the code even exists",
-    tagline: "The original vibe-coding line",
-    description:
-      "Karpathy's phrase, reduced to one small chest line. Combed ring-spun cotton, side-seamed, retail fit.",
-    design: "forget-code-exists",
-    defaultColor: "teal",
-  },
-  {
-    id: "tee-read-the-code",
-    name: "i read the code",
-    tagline: "One half of the argument",
-    description:
-      "For the side that still opens the diff. Sold alongside its opposite — pick the one you can defend.",
-    design: "read-the-code",
-    defaultColor: "navy",
-  },
-  {
-    id: "tee-dont-read-the-code",
-    name: "i don't read the code",
-    tagline: "The other half of the argument",
-    description:
-      "For the side that ships the agent's output as-is. The counterpart to 'I Read The Code' — buy both and start a fight.",
-    design: "dont-read-the-code",
-    defaultColor: "teal",
-  },
-  {
-    id: "tee-just-use-postgres",
-    name: "just use postgres",
-    tagline: "The monthly Hacker News thread",
-    description:
-      "The recurring title, recommendation, and argument. No database diagram, no logo — just the phrase.",
-    design: "just-use-postgres",
-    defaultColor: "military",
-  },
-  {
-    id: "tee-rewrite-rust",
-    name: "rewrite it in rust",
-    tagline: "RIIR",
-    description:
-      "A recurring Hacker News title and the established reply to software written in any other language.",
-    design: "rewrite-rust",
-    defaultColor: "berry",
-  },
-  {
-    id: "tee-hello-world",
-    name: "you had me at hello world",
-    tagline: "First program, last pickup line",
-    description:
-      "The programming pun that earned its place by surviving every language and every generation.",
-    design: "hello-world",
-    defaultColor: "asphalt",
-  },
-  {
-    id: "tee-meat-proxy",
-    name: "meat proxy",
-    tagline: "Coined August 2026",
-    description:
-      "Niklas Gruhn's term for the person who relays model output to their team without reading it. Reached the Hacker News front page twice in a week.",
-    design: "meat-proxy",
-    defaultColor: "berry",
-  },
-  {
-    id: "tee-skip-permissions",
-    name: "--dangerously-skip-permissions",
-    tagline: "YOLO mode",
-    description:
-      "The flag nobody types out and everybody nicknamed. Reads as pure configuration — only the people who have run it will react.",
-    design: "skip-permissions",
-    defaultColor: "navy",
-  },
-  {
-    id: "tee-agent-wrangler",
-    name: "agent wrangler",
-    tagline: "Job title, unofficial",
-    description:
-      "For whoever keeps several agents and more worktrees pointed in roughly the same direction.",
-    design: "agent-wrangler",
-    defaultColor: "military",
-  },
-  {
-    id: "tee-agent-follow-up",
-    name: "my agent will follow up",
-    tagline: "The new deflection",
-    description:
-      "Corporate deferral, updated for the agent era. Technically true, impossible to disprove, and it buys you the afternoon.",
-    design: "agent-follow-up",
-    defaultColor: "mauve",
-  },
-];
-
-type Manifest = {
-  files: {
-    id: string;
-    design: string;
-    garment: string;
-    garment_hex: string;
-    ink: string;
-    sha256: string;
-  }[];
-};
-
-let manifest: Manifest;
-try {
-  manifest = JSON.parse(readFileSync("/storage/printfiles/manifest.json", "utf8")) as Manifest;
-} catch {
-  console.error(
-    "No print-file manifest found — run the 'Design files' step first so the artwork exists before the catalogue points at it.",
-  );
-  process.exit(1);
-}
-
-// Design files owns the ink palette and emits one file per design/colour pair. This step owns the
-// Printful variant ids. The colour id is the shared contract, so every pair is checked here and a
-// mismatch fails the seed rather than silently selling a garment with no artwork.
-const artwork = new Map(manifest.files.map((entry) => [`${entry.design}:${entry.garment}`, entry]));
-
-const problems: string[] = [];
-for (const product of CATALOGUE) {
-  for (const color of COLORS) {
-    const file = artwork.get(`${product.design}:${color.id}`);
-    if (!file) {
-      problems.push(`no artwork for ${product.design} in ${color.id}`);
-      continue;
-    }
-    if (file.garment_hex.toLowerCase() !== color.hex.toLowerCase()) {
-      problems.push(
-        `${color.id} is ${color.hex} here but ${file.garment_hex} in the print library`,
-      );
-    }
-  }
-}
-if (problems.length > 0) {
-  console.error(problems.join("\n"));
-  process.exit(1);
-}
+import { mkdirSync } from "node:fs";
 
 mkdirSync("/storage/store", { recursive: true });
 const db = new Database("/storage/store/store.db");
@@ -234,105 +56,137 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS orders_created ON orders(created_at DESC);
 `);
 
-function addColumn(table: string, column: string, definition: string) {
-  const existing = db.query<{ name: string }, []>(`PRAGMA table_info(${table})`).all();
-  if (!existing.some((row) => row.name === column)) {
-    db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
-  }
-}
+type Seed = {
+  id: string;
+  name: string;
+  tagline: string;
+  description: string;
+  price: number;
+  accent: string;
+  motif: string;
+  variants: [label: string, stock: number][];
+};
 
-addColumn("products", "garment", "TEXT NOT NULL DEFAULT ''");
-addColumn("products", "print_design", "TEXT NOT NULL DEFAULT ''");
-addColumn("products", "print_digest", "TEXT NOT NULL DEFAULT ''");
-addColumn("variants", "printful_variant_id", "INTEGER");
-addColumn("variants", "available", "INTEGER NOT NULL DEFAULT 1");
-addColumn("variants", "price_cents", "INTEGER NOT NULL DEFAULT 0");
-addColumn("variants", "color_name", "TEXT NOT NULL DEFAULT ''");
-addColumn("variants", "color_hex", "TEXT NOT NULL DEFAULT '#000000'");
-addColumn("variants", "ink_hex", "TEXT NOT NULL DEFAULT '#ffffff'");
-addColumn("variants", "print_design", "TEXT NOT NULL DEFAULT ''");
-addColumn("variants", "print_digest", "TEXT NOT NULL DEFAULT ''");
-addColumn("orders", "printful_order_id", "TEXT");
-addColumn("orders", "printful_status", "TEXT");
-addColumn("orders", "printful_error", "TEXT");
-addColumn("orders", "printful_synced_at", "TEXT");
+const CATALOGUE: Seed[] = [
+  {
+    id: "tee-mono",
+    name: "Monospace Tee",
+    tagline: "Fixed width, fixed opinions",
+    description:
+      "Heavyweight 240gsm combed cotton, tubular knit so it keeps its shape after the twentieth wash. Chest print in a single ink, screen-printed rather than transferred.",
+    price: 3200,
+    accent: "#1d4ed8",
+    motif: "grid",
+    variants: [
+      ["S", 12],
+      ["M", 24],
+      ["L", 24],
+      ["XL", 16],
+      ["2XL", 8],
+    ],
+  },
+  {
+    id: "hoodie-terminal",
+    name: "Terminal Hoodie",
+    tagline: "For the hours after midnight",
+    description:
+      "400gsm brushed-back fleece, double-lined hood, no drawcord tips to lose. Cut boxy on purpose. Prints on the left chest and one line down the right sleeve.",
+    price: 6800,
+    accent: "#111111",
+    motif: "bars",
+    variants: [
+      ["S", 6],
+      ["M", 14],
+      ["L", 14],
+      ["XL", 10],
+      ["2XL", 4],
+    ],
+  },
+  {
+    id: "cap-semicolon",
+    name: "Semicolon Cap",
+    tagline: "Optional, but you'll want it",
+    description:
+      "Unstructured six-panel in washed cotton twill with a brass slider. Low crown, pre-curved brim, embroidered mark above the seam.",
+    price: 2800,
+    accent: "#c2410c",
+    motif: "arc",
+    variants: [["One size", 30]],
+  },
+  {
+    id: "mug-deploy",
+    name: "04:00 Deploy Mug",
+    tagline: "Ships on Friday anyway",
+    description:
+      "350ml stoneware with a matte exterior and a glossy glaze inside, so the print survives the dishwasher. Heavy base, thick handle.",
+    price: 1800,
+    accent: "#0f766e",
+    motif: "dots",
+    variants: [["One size", 40]],
+  },
+  {
+    id: "socks-tab",
+    name: "Tabs Socks",
+    tagline: "Two of them, never four",
+    description:
+      "Combed cotton crew socks with a ribbed cuff that actually stays up. Knitted stripe at the toe, wordmark on the arch.",
+    price: 1400,
+    accent: "#7c3aed",
+    motif: "dashes",
+    variants: [
+      ["S/M", 20],
+      ["L/XL", 20],
+    ],
+  },
+  {
+    id: "stickers-pack",
+    name: "Sticker Pack",
+    tagline: "Eight of them, matte vinyl",
+    description:
+      "Die-cut matte vinyl, UV laminated, rated for laptops, water bottles and the outside of a hard case. Eight designs per pack.",
+    price: 800,
+    accent: "#be123c",
+    motif: "slash",
+    variants: [["One size", 100]],
+  },
+];
 
 const upsertProduct = db.prepare(`
-  INSERT INTO products (id, name, tagline, description, price_cents, accent, motif, position,
-                        active, garment, print_design, print_digest)
-  VALUES ($id, $name, $tagline, $description, $price, $accent, $design, $position, 1,
-          $garment, $design, $digest)
+  INSERT INTO products (id, name, tagline, description, price_cents, accent, motif, position, active)
+  VALUES ($id, $name, $tagline, $description, $price, $accent, $motif, $position, 1)
   ON CONFLICT(id) DO UPDATE SET
-    name = $name, tagline = $tagline, description = $description, price_cents = $price,
-    accent = $accent, motif = $design, position = $position, active = 1,
-    garment = $garment, print_design = $design, print_digest = $digest
+    name = $name, tagline = $tagline, description = $description,
+    price_cents = $price, accent = $accent, motif = $motif, position = $position
 `);
 
 const upsertVariant = db.prepare(`
-  INSERT INTO variants (id, product_id, label, sku, stock, position, printful_variant_id,
-                        available, price_cents, color_name, color_hex, ink_hex,
-                        print_design, print_digest)
-  VALUES ($id, $product, $label, $sku, 0, $position, $printful, 1, $price, $colorName, $colorHex,
-          $inkHex, $printDesign, $printDigest)
-  ON CONFLICT(id) DO UPDATE SET
-    label = $label, position = $position, printful_variant_id = $printful,
-    price_cents = $price, color_name = $colorName, color_hex = $colorHex, ink_hex = $inkHex,
-    print_design = $printDesign, print_digest = $printDigest
+  INSERT INTO variants (id, product_id, label, sku, stock, position)
+  VALUES ($id, $product, $label, $sku, $stock, $position)
+  ON CONFLICT(id) DO UPDATE SET label = $label, position = $position
 `);
 
 const seed = db.transaction(() => {
-  // Anything no longer in this file stops being sold rather than being deleted, so historic order
-  // items keep resolving to a product name.
-  db.prepare(
-    `UPDATE products SET active = 0 WHERE id NOT IN (${CATALOGUE.map(() => "?").join(", ")})`,
-  ).run(...CATALOGUE.map((product) => product.id));
-
-  // Variant ids are an internal catalogue contract. Retired ids can be removed safely because
-  // order_items preserve the purchased product and variant labels as plain text.
-  const currentVariantIds = CATALOGUE.flatMap((product) =>
-    COLORS.flatMap((color) =>
-      (Object.keys(PRICES) as Size[]).map(
-        (size) => `${product.id}:${color.id}:${size.toLowerCase()}`,
-      ),
-    ),
-  );
-  db.prepare(
-    `DELETE FROM variants WHERE id NOT IN (${currentVariantIds.map(() => "?").join(", ")})`,
-  ).run(...currentVariantIds);
-
   CATALOGUE.forEach((product, index) => {
-    const defaultColor = COLORS.find((color) => color.id === product.defaultColor) ?? COLORS[0];
-    const defaultArtwork = artwork.get(`${product.design}:${defaultColor.id}`)!;
     upsertProduct.run({
       $id: product.id,
       $name: product.name,
       $tagline: product.tagline,
       $description: product.description,
-      $price: PRICES.S,
-      $accent: defaultColor.hex,
-      $design: product.design,
-      $digest: defaultArtwork.sha256,
-      $garment: BASE_GARMENT,
+      $price: product.price,
+      $accent: product.accent,
+      $motif: product.motif,
       $position: index,
     });
 
-    COLORS.forEach((color, colorIndex) => {
-      const file = artwork.get(`${product.design}:${color.id}`)!;
-      (Object.keys(PRICES) as Size[]).forEach((size, sizeIndex) => {
-        upsertVariant.run({
-          $id: `${product.id}:${color.id}:${size.toLowerCase()}`,
-          $product: product.id,
-          $label: size,
-          $sku: `${product.id.toUpperCase().replace(/-/g, "")}-${color.id.toUpperCase()}-${size}`,
-          $position: colorIndex * 10 + sizeIndex,
-          $printful: color.variants[size],
-          $price: PRICES[size],
-          $colorName: color.name,
-          $colorHex: color.hex,
-          $inkHex: file.ink,
-          $printDesign: file.id,
-          $printDigest: file.sha256,
-        });
+    product.variants.forEach(([label, stock], variantIndex) => {
+      const slug = label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+      upsertVariant.run({
+        $id: `${product.id}:${slug}`,
+        $product: product.id,
+        $label: label,
+        $sku: `${product.id.toUpperCase().replace(/-/g, "")}-${slug.toUpperCase()}`,
+        $stock: stock,
+        $position: variantIndex,
       });
     });
   });
@@ -341,24 +195,17 @@ const seed = db.transaction(() => {
 seed();
 
 const counts = db
-  .query<{ products: number; variants: number; mapped: number }, []>(
+  .query<{ products: number; variants: number; units: number }, []>(
     `SELECT
-       (SELECT COUNT(*) FROM products WHERE active = 1) AS products,
-       (SELECT COUNT(*) FROM variants v JOIN products p ON p.id = v.product_id
-         WHERE p.active = 1) AS variants,
-       (SELECT COUNT(*) FROM variants v JOIN products p ON p.id = v.product_id
-         WHERE p.active = 1 AND v.printful_variant_id IS NOT NULL) AS mapped`,
+       (SELECT COUNT(*) FROM products) AS products,
+       (SELECT COUNT(*) FROM variants) AS variants,
+       (SELECT COALESCE(SUM(stock), 0) FROM variants) AS units`,
   )
   .get()!;
 
 db.close();
 
-if (counts.mapped !== counts.variants) {
-  console.error(`${counts.variants - counts.mapped} variants have no Printful variant id`);
-  process.exit(1);
-}
-
 console.error(
-  `Catalogue ready: ${counts.products} designs, ${counts.variants} variants, all mapped to Printful`,
+  `Catalogue ready: ${counts.products} products, ${counts.variants} variants, ${counts.units} units in stock`,
 );
 console.log(JSON.stringify(counts));
