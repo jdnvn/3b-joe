@@ -1,4 +1,5 @@
 color = "teal"
-route = "/notes"
+route = "/hn-notes"
 route_auth = "public"
+route_type = "webpage"
 links = ["Browse Notes"]

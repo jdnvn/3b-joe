@@ -13,9 +13,8 @@ try {
     fullPage: true,
   });
 
-  // Save screenshot to workflow_storage for the analysis step
   const today = new Date().toISOString().split("T")[0];
-  const screenshotsDir = "/workflow_storage/screenshots";
+  const screenshotsDir = "/storage/workflow-storage/screenshots";
   mkdirSync(screenshotsDir, { recursive: true });
   
   const filepath = `${screenshotsDir}/${today}.png`;
