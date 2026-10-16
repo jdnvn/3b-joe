@@ -1,4 +1,4 @@
-A working drop-shipping t-shirt business — public storefront, real Stripe payments, and every paid order pushed automatically to **Printful**, which prints the shirt and posts it straight to the customer. Nothing is stocked, packed or shipped by you. Branded as **Monospace Supply Co.** with six developer-humour designs you can change by editing two files.
+A working drop-shipping t-shirt business — public storefront, real Stripe payments, and every paid order pushed automatically to **Printful**, which prints the shirt and posts it straight to the customer. Nothing is stocked, packed or shipped by you. Branded as **Monospace Supply Co.** with eleven developer-humour designs you can change by editing two files.
 
 **Entry points**
 

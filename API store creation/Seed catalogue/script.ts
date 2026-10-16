@@ -131,6 +131,15 @@ const CATALOGUE: Seed[] = [
     design: "agent-follow-up",
     defaultColor: "mauve",
   },
+  {
+    id: "tee-just-build-things",
+    name: "you can just build things",
+    tagline: "Permission, granted",
+    description:
+      "The builder's version of 'you can just do things' — the reminder that the thing you keep planning is a weekend away.",
+    design: "just-build-things",
+    defaultColor: "teal",
+  },
 ];
 
 type Manifest = {

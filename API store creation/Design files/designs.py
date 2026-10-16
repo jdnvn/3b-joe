@@ -68,4 +68,9 @@ DESIGNS = [
         "text": "my agent will follow up",
         "source": "Original line in the agent-delegation genre",
     },
+    {
+        "id": "just-build-things",
+        "text": "you can just build things",
+        "source": "The 'you can just do things' line, in its builder form",
+    },
 ]
