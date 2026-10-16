@@ -1,0 +1,51 @@
+{
+  "get": {
+    "summary": "List posts or fetch one by slug",
+    "parameters": [
+      { "name": "slug", "in": "query", "required": false, "schema": { "type": "string" } }
+    ],
+    "responses": {
+      "200": {
+        "description": "A post list, or a single post when slug is supplied",
+        "content": { "application/json": { "schema": { "type": "object" } } }
+      },
+      "404": { "description": "No post with that slug" }
+    }
+  },
+  "post": {
+    "summary": "Publish or update a post from markdown",
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "type": "object",
+            "required": ["markdown"],
+            "properties": {
+              "markdown": { "type": "string" },
+              "title": { "type": "string" },
+              "slug": { "type": "string" },
+              "author": { "type": "string" },
+              "tags": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "201": { "description": "Post published" },
+      "200": { "description": "Existing post updated" },
+      "400": { "description": "Invalid body" }
+    }
+  },
+  "delete": {
+    "summary": "Delete a post",
+    "parameters": [
+      { "name": "slug", "in": "query", "required": true, "schema": { "type": "string" } }
+    ],
+    "responses": {
+      "200": { "description": "Post deleted" },
+      "404": { "description": "No post with that slug" }
+    }
+  }
+}

@@ -1,0 +1,7 @@
+color = "green"
+output = true
+route = "/engineering/api/posts"
+route_auth = "space"
+route_type = "api"
+title = "Blog posts API"
+timeout = 30

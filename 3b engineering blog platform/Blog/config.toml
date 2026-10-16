@@ -1,0 +1,8 @@
+color = "pink"
+output = true
+route = "/engineering"
+route_auth = "space"
+route_type = "webpage"
+title = "3b engineering"
+pinned = true
+timeout = 60
