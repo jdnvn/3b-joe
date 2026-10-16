@@ -1,8 +1,18 @@
 import { Database } from "bun:sqlite";
+import { copyFileSync, existsSync, mkdtempSync, renameSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
-const db = new Database("/storage/aim-data/aim.sqlite");
+const storedPath = "/storage/aim-data/aim.sqlite";
+const workDir = mkdtempSync(join(tmpdir(), "aim-sqlite-"));
+const localPath = join(workDir, "aim.sqlite");
+// SQLite locking uses local files; the exclusive volume mount serializes snapshot publication.
+for (const suffix of ["", "-wal", "-journal"]) {
+  if (existsSync(storedPath + suffix)) copyFileSync(storedPath + suffix, localPath + suffix);
+}
+const db = new Database(localPath, { readwrite: true, create: true });
 db.exec(`
-  PRAGMA journal_mode = WAL;
+  PRAGMA journal_mode = DELETE;
   CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     screen_name TEXT NOT NULL,
@@ -139,6 +149,12 @@ function readStdin(): Promise<string> {
 }
 
 function respond(status: number, body: unknown) {
+  db.close();
+  const stagedPath = storedPath + ".next";
+  copyFileSync(localPath, stagedPath);
+  renameSync(stagedPath, storedPath);
+  for (const suffix of ["-wal", "-shm", "-journal"]) rmSync(storedPath + suffix, { force: true });
+  rmSync(workDir, { recursive: true, force: true });
   const json = JSON.stringify(body);
   const bytes = Buffer.byteLength(json);
   const reason = status === 200 ? "OK" : status === 400 ? "Bad Request" : status === 401 ? "Unauthorized" : "Error";
