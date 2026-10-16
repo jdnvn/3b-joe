@@ -1,0 +1,5 @@
+color = "orange"
+output = true
+route = "/sf-explorer"
+route_type = "webpage"
+title = "San Francisco neighborhood explorer"
