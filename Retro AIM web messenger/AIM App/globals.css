@@ -106,8 +106,8 @@ body {
 .btn95:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
 
 .menubar { font-size: 11px; user-select: none; }
-.menubar > div { padding: 2px 7px; cursor: default; }
-.menubar > div:hover { background: #316ac5; color: #fff; }
+.menubar .menutitle { padding: 2px 7px; cursor: default; }
+.menubar .menutitle:hover { background: #316ac5; color: #fff; }
 
 .aim-input {
   border: 1px solid #7f9db9;
@@ -269,7 +269,7 @@ body {
 @media (max-width: 640px) {
   .aim-input { font-size: 16px; padding: 6px 8px; }
   .btn95 { padding: 8px 14px; font-size: 13px; }
-  .menubar > div { padding: 6px 10px; }
+  .menubar .menutitle { padding: 6px 10px; }
   .msg-body { font-size: 16px; }
   .titlebtn { width: auto; height: auto; }
 }

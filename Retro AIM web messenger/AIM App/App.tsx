@@ -91,14 +91,14 @@ function MenuBar({ menus }: { menus: { label: string; items: MenuItem[] }[] }) {
       {menus.map((m) => (
         <div key={m.label} className="relative">
           <div
-            className={`cursor-pointer px-1 ${open === m.label ? "bg-[#316ac5] text-white" : ""}`}
+            className={`menutitle cursor-pointer px-1 ${open === m.label ? "bg-[#316ac5] text-white" : ""}`}
             onClick={() => setOpen(open === m.label ? null : m.label)}
             onMouseEnter={() => open && setOpen(m.label)}
           >
             {m.label}
           </div>
           {open === m.label && (
-            <div className="absolute left-0 top-full z-[200] min-w-[180px] border border-[#aca899] bg-[#ece9d8] py-0.5 shadow-[2px_2px_5px_rgba(0,0,0,0.35)]">
+            <div className="absolute left-0 top-full z-[200] min-w-[180px] border border-[#aca899] bg-[#ece9d8] py-0.5 text-black shadow-[2px_2px_5px_rgba(0,0,0,0.35)]">
               {m.items.map((it, i) =>
                 it === "sep" ? (
                   <div key={i} className="my-0.5 border-t border-[#aca899]" />
