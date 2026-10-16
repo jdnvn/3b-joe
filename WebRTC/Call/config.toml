@@ -1,0 +1,5 @@
+output = true
+color = "sky"
+route = "/webrtc-call"
+route_auth = "tenant"
+route_type = "webpage"
