@@ -1,0 +1,58 @@
+{
+  "post": {
+    "summary": "Send a mission control command",
+    "description": "Creates a task or records a control command for the authenticated owner. Commands are applied by the Team Runtime at its next scheduler tick (cooperative). Requires the header x-amc-request: 1.",
+    "parameters": [
+      { "name": "x-amc-request", "in": "header", "required": true, "schema": { "type": "string", "enum": ["1"] } }
+    ],
+    "requestBody": {
+      "required": true,
+      "content": {
+        "application/json": {
+          "schema": {
+            "type": "object",
+            "required": ["type"],
+            "properties": {
+              "type": { "type": "string", "enum": ["create", "pause", "resume", "cancel", "stop_agent", "decide", "message", "recover", "halt_all", "release_all"] },
+              "taskId": { "type": "string", "description": "Required for every task command except create." },
+              "title": { "type": "string", "description": "create: 3-160 characters." },
+              "goal": { "type": "string", "description": "create: 10-20000 characters." },
+              "kind": { "type": "string", "enum": ["coding", "general"] },
+              "policy": {
+                "type": "object",
+                "description": "create: task policy, validated against policy.json hard limits.",
+                "properties": {
+                  "budgetUsd": { "type": "number" },
+                  "agentBudgetUsd": { "type": "number" },
+                  "maxConcurrentAgents": { "type": "integer" },
+                  "maxInstances": { "type": "integer" },
+                  "maxDepth": { "type": "integer" },
+                  "maxReviewRounds": { "type": "integer" },
+                  "deadlineMinutes": { "type": "integer" },
+                  "maxTurnsPerAgent": { "type": "integer" },
+                  "allowedTools": { "type": "array", "items": { "type": "string" } },
+                  "execNetwork": { "type": "string", "enum": ["open", "disabled", "deny"] },
+                  "webDomains": { "type": "array", "items": { "type": "string" } },
+                  "requireReview": { "type": "boolean" },
+                  "requireTests": { "type": "boolean" }
+                }
+              },
+              "agentId": { "type": "string", "description": "stop_agent" },
+              "approvalId": { "type": "string", "description": "decide" },
+              "decision": { "type": "string", "enum": ["approve", "deny"] },
+              "answer": { "type": "string", "description": "decide: optional note or answer" },
+              "text": { "type": "string", "description": "message: text for the coordinator" }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "201": { "description": "Task created", "content": { "application/json": { "schema": { "type": "object", "properties": { "ok": { "type": "boolean" }, "taskId": { "type": "string" }, "notes": { "type": "array", "items": { "type": "string" } } } } } } },
+      "202": { "description": "Command recorded; applied at the next tick", "content": { "application/json": { "schema": { "type": "object", "properties": { "ok": { "type": "boolean" }, "commandId": { "type": "string" }, "appliesAt": { "type": "string" } } } } } },
+      "400": { "description": "Validation error" },
+      "403": { "description": "Not the task owner, or missing x-amc-request header" },
+      "404": { "description": "Task not found" }
+    }
+  }
+}

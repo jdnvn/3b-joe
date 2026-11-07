@@ -1,0 +1,8 @@
+color = "teal"
+output = true
+route = "/mission-control-api/commands"
+route_auth = "space"
+route_type = "api"
+title = "Mission control commands"
+timeout = 30
+links = ["Team Runtime (AI Agent)"]

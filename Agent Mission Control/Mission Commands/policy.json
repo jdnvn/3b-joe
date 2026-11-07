@@ -1,0 +1,108 @@
+{
+  "version": "2026-11-06",
+  "model": {
+    "id": "claude-opus-5-5",
+    "pricingUsdPerMTok": { "input": 4, "output": 20, "cacheRead": 0.2, "cacheWrite": 5 },
+    "pricingSource": "Anthropic pricing page, checked 2026-11-06",
+    "maxOutputTokensPerTurn": 16000
+  },
+  "defaults": {
+    "budgetUsd": 5,
+    "agentBudgetUsd": 2,
+    "maxConcurrentAgents": 3,
+    "maxInstances": 6,
+    "maxDepth": 2,
+    "maxReviewRounds": 2,
+    "deadlineMinutes": 20,
+    "maxTurnsPerAgent": 40,
+    "execNetwork": "open"
+  },
+  "hardLimits": {
+    "budgetUsd": 50,
+    "agentBudgetUsd": 20,
+    "maxConcurrentAgents": 4,
+    "maxInstances": 12,
+    "maxDepth": 3,
+    "maxReviewRounds": 4,
+    "deadlineMinutes": 240,
+    "maxTurnsPerAgent": 80,
+    "webDomains": 20
+  },
+  "tools": {
+    "team_status": { "label": "Team status", "executor": "runtime", "risk": "read", "description": "See the organization, budgets, artifacts and reviews." },
+    "spawn_agent": { "label": "Spawn agent", "executor": "runtime", "risk": "delegate", "description": "Create a task-local agent instance within delegation limits." },
+    "wait_for_agents": { "label": "Wait for agents", "executor": "wait", "risk": "control", "description": "Pause until child agents finish or message back." },
+    "send_message": { "label": "Send message", "executor": "runtime", "risk": "control", "description": "Message the parent, a child or a sibling." },
+    "request_revision": { "label": "Request revision", "executor": "runtime", "risk": "control", "description": "Reopen a finished child with review feedback (bounded rounds)." },
+    "read_artifact": { "label": "Read artifact", "executor": "runtime", "risk": "read", "description": "Read a task artifact (patch, document, report)." },
+    "submit_review": { "label": "Submit review", "executor": "runtime", "risk": "write", "description": "Record a structured review verdict with optional test evidence." },
+    "submit_final": { "label": "Submit final delivery", "executor": "runtime", "risk": "write", "description": "Deliver the task result; delivery gates are checked in code." },
+    "request_permission": { "label": "Request permission", "executor": "approval", "risk": "control", "description": "Ask the owner for an extra tool, more budget or an external action." },
+    "ask_owner": { "label": "Ask owner", "executor": "approval", "risk": "control", "description": "Ask the task owner a question and wait for the answer." },
+    "list_files": { "label": "List files", "executor": "tool-runner", "risk": "read", "description": "List files in the agent's own workspace." },
+    "read_file": { "label": "Read file", "executor": "tool-runner", "risk": "read", "description": "Read a file from the agent's own workspace." },
+    "write_file": { "label": "Write file", "executor": "tool-runner", "risk": "write", "description": "Create or overwrite a file in the agent's own workspace." },
+    "replace_in_file": { "label": "Edit file", "executor": "tool-runner", "risk": "write", "description": "Replace an exact snippet in a workspace file." },
+    "run_command": { "label": "Run command", "executor": "tool-runner", "risk": "exec", "description": "Run a shell command in the agent's isolated workspace execution." },
+    "export_artifact": { "label": "Export artifact", "executor": "tool-runner", "risk": "write", "description": "Hand off a patch or document from the workspace as a task artifact." },
+    "import_artifact": { "label": "Import artifact", "executor": "tool-runner", "risk": "write", "description": "Apply another agent's patch artifact into the agent's own workspace." },
+    "web_fetch": { "label": "Web fetch", "executor": "tool-runner", "risk": "network", "description": "HTTPS GET of an allowlisted domain (enforced in tool code)." }
+  },
+  "profiles": {
+    "orchestrator": {
+      "label": "Orchestrator",
+      "description": "Plans, delegates, integrates and delivers. No workspace or code execution.",
+      "tools": ["team_status", "spawn_agent", "wait_for_agents", "send_message", "request_revision", "read_artifact", "submit_final", "request_permission", "ask_owner"],
+      "canSpawn": ["lead", "coder", "reviewer", "tester", "researcher", "writer"]
+    },
+    "lead": {
+      "label": "Sub-team lead",
+      "description": "Runs a sub-team for one workstream. Cannot deliver the task.",
+      "tools": ["team_status", "spawn_agent", "wait_for_agents", "send_message", "request_revision", "read_artifact", "request_permission"],
+      "canSpawn": ["coder", "reviewer", "tester", "researcher", "writer"]
+    },
+    "builder": {
+      "label": "Builder",
+      "description": "Writes and runs code in its own isolated workspace and hands off patches.",
+      "tools": ["team_status", "send_message", "read_artifact", "list_files", "read_file", "write_file", "replace_in_file", "run_command", "export_artifact", "import_artifact", "web_fetch", "request_permission"],
+      "canSpawn": []
+    },
+    "verifier": {
+      "label": "Verifier",
+      "description": "Imports artifacts into its own workspace, runs tests and records verdicts. Read-only on source except test files.",
+      "tools": ["team_status", "send_message", "read_artifact", "list_files", "read_file", "run_command", "import_artifact", "submit_review", "web_fetch", "request_permission"],
+      "canSpawn": []
+    },
+    "tester": {
+      "label": "Tester",
+      "description": "Verifier that may also write test files in its own workspace.",
+      "tools": ["team_status", "send_message", "read_artifact", "list_files", "read_file", "write_file", "replace_in_file", "run_command", "import_artifact", "export_artifact", "submit_review", "web_fetch", "request_permission"],
+      "canSpawn": []
+    },
+    "researcher": {
+      "label": "Researcher",
+      "description": "Gathers information and writes documents. No code execution.",
+      "tools": ["team_status", "send_message", "read_artifact", "web_fetch", "list_files", "read_file", "write_file", "replace_in_file", "export_artifact", "request_permission"],
+      "canSpawn": []
+    }
+  },
+  "roles": {
+    "coordinator": { "label": "Coordinator", "profile": "orchestrator", "effort": "high", "summary": "Decisive engineering manager. Sizes the team to the task, keeps teams small, demands evidence." },
+    "lead": { "label": "Lead", "profile": "lead", "effort": "high", "summary": "Owns one workstream end to end and reports up with evidence." },
+    "coder": { "label": "Coder", "profile": "builder", "effort": "medium", "summary": "Pragmatic implementer. Small diffs, runs the code, explains trade-offs." },
+    "reviewer": { "label": "Reviewer", "profile": "verifier", "effort": "medium", "summary": "Skeptical senior reviewer. Reproduces claims, cites lines, separates blockers from nits." },
+    "tester": { "label": "Tester", "profile": "tester", "effort": "medium", "summary": "Adversarial tester. Writes failing cases first, hunts edge cases." },
+    "researcher": { "label": "Researcher", "profile": "researcher", "effort": "medium", "summary": "Careful analyst. Cites sources, flags uncertainty." },
+    "writer": { "label": "Writer", "profile": "researcher", "effort": "medium", "summary": "Clear technical writer. Turns findings into concise deliverables." }
+  },
+  "approvalCapabilities": {
+    "tool": "Grant one extra tool from the catalog to one agent.",
+    "budget": "Raise one agent's budget, still within the task budget and hard per-agent limit.",
+    "external": "External side effects (push, merge, deploy). Refused automatically: no connector-backed service is configured."
+  },
+  "unavailableActions": [
+    { "id": "git-push", "label": "Push branches or open pull requests", "reason": "No repository connector is configured for this workflow." },
+    { "id": "git-merge", "label": "Merge into an external repository", "reason": "No repository connector is configured for this workflow." },
+    { "id": "deploy", "label": "Deploy to any environment", "reason": "No deployment connector is configured for this workflow." }
+  ]
+}

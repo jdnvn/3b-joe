@@ -1,0 +1,197 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@source "./*.tsx";
+@source "./components/*.tsx";
+@source "./lib/*.ts";
+
+@theme {
+  --font-display: "Chakra Petch", ui-monospace, monospace;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --color-void: #0a0c0b;
+  --color-hull: #101413;
+  --color-panel: #141917;
+  --color-raised: #1b211f;
+  --color-line: #26302c;
+  --color-line-strong: #36423d;
+  --color-ink: #e6ece8;
+  --color-dim: #9aa8a1;
+  --color-faint: #66746d;
+  --color-signal: #ffb21a;
+  --color-signal-dim: #6b4c10;
+  --color-go: #4ade80;
+  --color-wait: #38bdf8;
+  --color-warn: #fbbf24;
+  --color-stop: #f87171;
+  --color-limit: #fb923c;
+}
+
+@layer base {
+  html,
+  body {
+    background: var(--color-void);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    background-image:
+      linear-gradient(rgba(255, 178, 26, 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 178, 26, 0.035) 1px, transparent 1px),
+      radial-gradient(ellipse at 20% -10%, rgba(255, 178, 26, 0.08), transparent 55%);
+    background-size: 32px 32px, 32px 32px, 100% 100%;
+    background-attachment: fixed;
+  }
+  ::selection {
+    background: rgba(255, 178, 26, 0.35);
+  }
+  button,
+  [role="button"],
+  summary,
+  label[for] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+  input,
+  textarea,
+  select {
+    color-scheme: dark;
+  }
+}
+
+@layer components {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .label-caps {
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--color-faint);
+  }
+  .panel {
+    background: color-mix(in oklab, var(--color-panel) 92%, transparent);
+    border: 1px solid var(--color-line);
+    border-radius: 4px;
+  }
+  .corner {
+    position: relative;
+  }
+  .corner::before,
+  .corner::after {
+    content: "";
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-color: var(--color-signal);
+    opacity: 0.55;
+    pointer-events: none;
+  }
+  .corner::before {
+    top: -1px;
+    left: -1px;
+    border-top: 1px solid;
+    border-left: 1px solid;
+  }
+  .corner::after {
+    bottom: -1px;
+    right: -1px;
+    border-bottom: 1px solid;
+    border-right: 1px solid;
+  }
+  .field {
+    width: 100%;
+    background: var(--color-void);
+    border: 1px solid var(--color-line-strong);
+    border-radius: 3px;
+    padding: 6px 9px;
+    font-size: 13px;
+    outline: none;
+  }
+  .field:focus {
+    border-color: var(--color-signal);
+    box-shadow: 0 0 0 2px rgba(255, 178, 26, 0.15);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid var(--color-line-strong);
+    background: var(--color-raised);
+    padding: 5px 11px;
+    border-radius: 3px;
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    transition: background 120ms, border-color 120ms, color 120ms;
+  }
+  .btn:hover:not(:disabled) {
+    border-color: var(--color-dim);
+  }
+  .btn:disabled {
+    opacity: 0.4;
+  }
+  .btn-primary {
+    background: var(--color-signal);
+    border-color: var(--color-signal);
+    color: #1a1204;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: #ffc64d;
+    border-color: #ffc64d;
+  }
+  .btn-danger {
+    border-color: rgba(248, 113, 113, 0.5);
+    color: var(--color-stop);
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: rgba(248, 113, 113, 0.12);
+    border-color: var(--color-stop);
+  }
+  .hazard {
+    background-image: repeating-linear-gradient(-45deg, rgba(248, 113, 113, 0.16) 0 10px, transparent 10px 20px);
+  }
+}
+
+@keyframes amc-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+@keyframes amc-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.pulse {
+  animation: amc-pulse 1.6s ease-in-out infinite;
+}
+.rise {
+  animation: amc-rise 320ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulse,
+  .rise {
+    animation: none;
+  }
+}

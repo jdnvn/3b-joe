@@ -1,0 +1,18 @@
+{
+  "get": {
+    "summary": "Read mission control state",
+    "description": "Read-only views of the caller's tasks. Task, transcript and artifact views are restricted to the task owner.",
+    "parameters": [
+      { "name": "view", "in": "query", "required": false, "schema": { "type": "string", "enum": ["overview", "task", "transcript", "artifact"], "default": "overview" } },
+      { "name": "taskId", "in": "query", "required": false, "schema": { "type": "string" }, "description": "Required for task, transcript and artifact views." },
+      { "name": "since", "in": "query", "required": false, "schema": { "type": "integer" }, "description": "task view: only events with a higher sequence number." },
+      { "name": "agentId", "in": "query", "required": false, "schema": { "type": "string" }, "description": "transcript view." },
+      { "name": "artifactId", "in": "query", "required": false, "schema": { "type": "string" }, "description": "artifact view." }
+    ],
+    "responses": {
+      "200": { "description": "The requested view", "content": { "application/json": { "schema": { "type": "object" } } } },
+      "403": { "description": "Not the task owner" },
+      "404": { "description": "Task, agent or artifact not found" }
+    }
+  }
+}

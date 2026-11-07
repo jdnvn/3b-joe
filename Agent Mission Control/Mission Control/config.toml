@@ -1,0 +1,6 @@
+color = "sky"
+output = true
+route = "/mission-control"
+route_auth = "space"
+route_type = "webpage"
+title = "Agent Mission Control"

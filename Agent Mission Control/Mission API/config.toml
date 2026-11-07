@@ -1,0 +1,7 @@
+color = "teal"
+output = true
+route = "/mission-control-api/state"
+route_auth = "space"
+route_type = "api"
+title = "Mission control state"
+timeout = 30
