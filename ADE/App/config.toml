@@ -1,0 +1,7 @@
+color = "purple"
+output = true
+route = "/ade"
+route_auth = "space"
+route_type = "webpage"
+title = "ADE"
+pinned = true

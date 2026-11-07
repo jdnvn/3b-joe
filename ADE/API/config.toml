@@ -1,0 +1,5 @@
+color = "purple"
+output = true
+route = "/ade/api"
+route_auth = "space"
+timeout = 90

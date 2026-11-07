@@ -1,0 +1,9 @@
+{
+  "type": "module",
+  "dependencies": {
+    "@aws-sdk/client-auto-scaling": "3.1164.0",
+    "@aws-sdk/client-bedrock": "3.1164.0",
+    "@aws-sdk/client-ec2": "3.1164.0",
+    "@aws-sdk/client-ssm": "3.1164.0"
+  }
+}
