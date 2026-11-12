@@ -30,30 +30,74 @@ function client(ids: string[], fallback: string) {
 
   // A short burst of filtered noise, like a small mechanical switch. Generated with
   // Web Audio, so there is nothing to download.
+  //
+  // Starting an audio engine is slow (noticeably so on iPhones), so the context is
+  // created as soon as the page loads and woken by the first press, tap or key anywhere
+  // on the page, not just on links. Browsers keep it suspended until a gesture, but
+  // creating it early means the gesture only has to resume it.
+  const Context: typeof AudioContext | undefined = window.AudioContext || (window as any).webkitAudioContext;
   let audio: AudioContext | undefined;
   let noise: AudioBuffer | undefined;
-  const tick = (freq: number, volume: number) => {
+  const ensure = () => {
+    if (!Context) return;
     try {
-      const Context = window.AudioContext || (window as any).webkitAudioContext;
-      if (!Context) return;
-      audio ??= new Context({ latencyHint: 'interactive' }) as AudioContext;
-      if (audio.state === 'suspended') audio.resume();
-      if (!noise) {
+      if (!audio || audio.state === 'closed') {
+        audio = new Context({ latencyHint: 'interactive' });
         noise = audio.createBuffer(1, Math.ceil(audio.sampleRate * 0.04), audio.sampleRate);
         const data = noise.getChannelData(0);
         for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
       }
-      const start = audio.currentTime;
-      const source = audio.createBufferSource();
-      const filter = audio.createBiquadFilter();
-      const gain = audio.createGain();
+      return audio;
+    } catch {}
+  };
+  // Wakes the engine. Outside a gesture the browser may refuse, which is harmless. Inside
+  // one it also recovers from iPhone interruptions (calls, app switches); a context still
+  // stuck as interrupted afterwards is dropped so the next gesture starts a fresh one.
+  const wake = (gesture: boolean) => {
+    const ctx = ensure();
+    if (!ctx || ctx.state === 'running') return;
+    if (gesture) {
+      // Older iPhones only unlock audio once something actually plays inside a gesture.
+      try {
+        const silent = ctx.createBufferSource();
+        silent.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+        silent.connect(ctx.destination);
+        silent.start();
+      } catch {}
+    }
+    const settle = () => {
+      if (gesture && audio === ctx && (ctx.state as string) === 'interrupted') {
+        audio = undefined;
+        ctx.close().catch(() => {});
+      }
+    };
+    ctx.resume().then(settle, settle);
+  };
+  ensure();
+  for (const type of ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'])
+    document.addEventListener(type, () => wake(true), { capture: true, passive: true });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(false); });
+  window.addEventListener('pageshow', () => wake(false));
+
+  // The latest tick and a promise that resolves once it has finished playing, so link
+  // clicks can wait for it before leaving the page.
+  let lastTick: { at: number; done: Promise<void> } | undefined;
+  const tick = (freq: number, volume: number) => {
+    const ctx = ensure();
+    if (!ctx || !noise) return;
+    try {
+      const start = ctx.currentTime;
+      const source = ctx.createBufferSource();
+      const filter = ctx.createBiquadFilter();
+      const gain = ctx.createGain();
       source.buffer = noise;
       filter.type = 'bandpass';
       filter.frequency.value = freq;
       filter.Q.value = 1.4;
       gain.gain.setValueAtTime(volume, start);
       gain.gain.exponentialRampToValueAtTime(0.001, start + 0.025);
-      source.connect(filter).connect(gain).connect(audio.destination);
+      source.connect(filter).connect(gain).connect(ctx.destination);
+      lastTick = { at: performance.now(), done: new Promise(resolve => { source.onended = () => resolve(); }) };
       source.start(start);
       source.stop(start + 0.04);
     } catch {}
@@ -82,6 +126,25 @@ function client(ids: string[], fallback: string) {
   document.addEventListener('keydown', e => {
     const el = clickable(document.activeElement);
     if (el && !e.repeat && (e.key === 'Enter' || (e.key === ' ' && el.tagName === 'BUTTON'))) tick(pitch(el), 0.5);
+  });
+
+  // A link that leaves the page would cut off its own click, so hold the navigation until
+  // the tick has played: usually a few milliseconds, never more than 250ms. New-tab,
+  // modified (cmd/ctrl/shift/alt) and same-page #hash clicks are left alone.
+  document.addEventListener('click', e => {
+    const link = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[href]') : null;
+    if (!link || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if ((link.target && link.target !== '_self') || link.hasAttribute('download')) return;
+    const url = new URL(link.href, location.href);
+    if (!/^https?:$/.test(url.protocol)) return;
+    if (url.hash && url.href.split('#')[0] === location.href.split('#')[0]) return;
+    const pending = lastTick && performance.now() - lastTick.at < 1000 ? lastTick : undefined;
+    if (!pending) return;
+    e.preventDefault();
+    let gone = false;
+    const go = () => { if (!gone) { gone = true; location.assign(url.href); } };
+    pending.done.then(go);
+    setTimeout(go, 250);
   });
 
   document.addEventListener('click', e => {
