@@ -43,9 +43,32 @@ function client(ids: string[], fallback: string, mark: string) {
   // page loads, woken by the first press anywhere on the page, and then kept awake for the rest of
   // the visit because links between the site's pages don't reload the document (see below). Only
   // the very first press of a visit can find it asleep.
+  //
+  // Awake isn't the end of it. Chrome (desktop and Android) watches what a page sends to the
+  // speakers, and after 30 seconds of pure silence it quietly swaps the real output for a fake
+  // one to save power. The engine still reports "running", but the next sound has to wait for the
+  // real output to restart, which is easily a noticeable fraction of a second (longer with
+  // Bluetooth). On a blog nearly every click comes more than 30 seconds after the last one, so
+  // without help nearly every click would be late. Chrome skips that check while the page has a
+  // node it must keep processing, such as an analyser whose output goes nowhere, so `hold` feeds
+  // silence into one. That's inaudible, doesn't mark the tab as playing sound, and only stays on
+  // while someone is around (see `stir` below), so an idle or hidden tab can still power down.
   const Context: typeof AudioContext | undefined = window.AudioContext || (window as any).webkitAudioContext;
   let audio: AudioContext | undefined;
   let noise: AudioBuffer | undefined;
+  let keep: { source: AudioBufferSourceNode; pull: AnalyserNode; on: boolean } | undefined;
+  let holding = false;
+  const hold = (on: boolean) => {
+    holding = on;
+    if (!keep || keep.on === on || !audio) return;
+    try {
+      if (on) {
+        keep.source.connect(keep.pull);
+        keep.source.connect(audio.destination);
+      } else keep.source.disconnect();
+      keep.on = on;
+    } catch {}
+  };
   const ensure = () => {
     if (!Context) return;
     try {
@@ -54,6 +77,18 @@ function client(ids: string[], fallback: string, mark: string) {
         noise = audio.createBuffer(1, Math.ceil(audio.sampleRate * 0.04), audio.sampleRate);
         const data = noise.getChannelData(0);
         for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+        keep = undefined;
+        try {
+          // A looping buffer of zeros: silence that never ends.
+          const source = audio.createBufferSource();
+          source.buffer = audio.createBuffer(1, 128, audio.sampleRate);
+          source.loop = true;
+          const pull = audio.createAnalyser();
+          pull.fftSize = 32;
+          source.start();
+          keep = { source, pull, on: false };
+          if (holding) hold(true);
+        } catch {}
       }
       return audio;
     } catch {}
@@ -85,7 +120,34 @@ function client(ids: string[], fallback: string, mark: string) {
   for (const type of ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'])
     document.addEventListener(type, () => wake(true), { capture: true, passive: true });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(false); });
-  window.addEventListener('pageshow', () => wake(false));
+  window.addEventListener('pageshow', () => { wake(false); stir(); });
+
+  // Keep the output awake (see `hold` above) while the page is visible and someone has moved,
+  // scrolled, tapped or typed in the last two minutes. After that Chrome may power it down again;
+  // the next movement wakes it, and since the pointer moves to a link (or the page scrolls)
+  // before a press, it's ready by the time the press lands.
+  const IDLE = 120000;
+  let lastInput = 0;
+  let resting: ReturnType<typeof setTimeout> | undefined;
+  const rest = () => {
+    const idle = performance.now() - lastInput;
+    if (idle < IDLE && !document.hidden) {
+      resting = setTimeout(rest, IDLE - idle + 50);
+      return;
+    }
+    resting = undefined;
+    hold(false);
+  };
+  const stir = () => {
+    lastInput = performance.now();
+    if (document.hidden) return;
+    if (!holding) hold(true);
+    if (!resting) resting = setTimeout(rest, IDLE);
+  };
+  for (const type of ['pointermove', 'pointerdown', 'touchstart', 'wheel', 'scroll', 'keydown'])
+    window.addEventListener(type, stir, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', () => document.hidden ? hold(false) : stir());
+  stir();
 
   // The latest tick and a promise that resolves once it has finished playing, so a link that
   // loads a whole new document can wait for it before leaving.
