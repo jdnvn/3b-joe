@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from 'fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import App, { postPath, type Post } from './App';
-import { clientScript } from './theme';
+import { clientTag } from './theme';
 
 const ROOT = '/storage/blog-site';
 const TYPES: Record<string, string> = {
@@ -74,14 +74,22 @@ const html = renderToStaticMarkup(createElement(App, { posts, slug, home, blog }
 // pixels, once it's out of view) slides it down from the top of the screen; scrolling down slides it away
 // again, and back at the top of the page it returns to its normal place. It stays put while the theme
 // picker is open or something in it has keyboard focus (focus left behind by a click doesn't count).
+// Pages are swapped in place when moving around the site (see theme.tsx), so this script can run
+// several times in one document: each run stops the previous one, and a run whose header has been
+// swapped out stops itself.
 function headroom() {
+  const w = window as any;
+  w.stopHeadroom?.();
   const header = document.querySelector<HTMLElement>('.headroom');
   const main = header?.parentElement;
   if (!header || !main) return;
+  const listening = new AbortController();
+  w.stopHeadroom = () => listening.abort();
   const SLACK = 8;
   let last = -1, run = 0, queued = false;
   const update = () => {
     queued = false;
+    if (!header.isConnected) return listening.abort();
     const root = document.documentElement;
     // Clamp away the rubber-band overscroll at either end, so a bounce doesn't count as scrolling.
     const y = Math.min(Math.max(scrollY, 0), Math.max(0, root.scrollHeight - innerHeight));
@@ -104,8 +112,8 @@ function headroom() {
     }
   };
   const queue = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
-  addEventListener('scroll', queue, { passive: true });
-  addEventListener('resize', queue);
+  addEventListener('scroll', queue, { passive: true, signal: listening.signal });
+  addEventListener('resize', queue, { signal: listening.signal });
   update();
 }
 const headroomScript = `<script>(${headroom.toString()})()</script>`;
@@ -117,4 +125,4 @@ await respond(missing ? '404 Not Found' : '200 OK', {
   'Content-Type': 'text/html; charset=utf-8',
   'Cache-Control': 'public, max-age=60',
 }, `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title)}</title><meta name="description" content="${escape(description)}"><meta property="og:title" content="${escape(post?.title ?? 'Joe Donovan')}"><meta property="og:description" content="${escape(description)}"><meta property="og:type" content="${post ? 'article' : 'website'}">${canonical ? `<link rel="canonical" href="${escape(canonical)}"><meta property="og:url" content="${escape(canonical)}">` : ''}<link rel="icon" type="image/svg+xml" href="${path('/favicon.svg')}"><script>${clientScript}</script><style>${css}</style>${slug ? '' : legacy}</head><body>${html}${post ? headroomScript : ''}</body></html>`);
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title)}</title><meta name="description" content="${escape(description)}"><meta property="og:title" content="${escape(post?.title ?? 'Joe Donovan')}"><meta property="og:description" content="${escape(description)}"><meta property="og:type" content="${post ? 'article' : 'website'}">${canonical ? `<link rel="canonical" href="${escape(canonical)}"><meta property="og:url" content="${escape(canonical)}">` : ''}<link rel="icon" type="image/svg+xml" href="${path('/favicon.svg')}">${clientTag}<style>${css}</style>${slug ? '' : legacy}</head><body>${html}${post ? headroomScript : ''}</body></html>`);

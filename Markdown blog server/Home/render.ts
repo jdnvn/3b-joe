@@ -1,4 +1,4 @@
-import { clientScript } from './theme';
+import { clientTag } from './theme';
 
 const input = await Bun.stdin.text();
 const target = input.slice(0, input.indexOf('\r\n')).split(' ')[1] || '/';
@@ -19,4 +19,4 @@ const path = (route: string) => new URL(`${base}${route}`).pathname;
 const config = { blog: path('/blog') };
 const title = 'Joe Donovan';
 process.stdout.write(`HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n\r\n<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title><link rel="icon" type="image/svg+xml" href="${path('/favicon.svg')}"><script>${clientScript}</script><style>${css}</style></head><body><div id="root"></div><script>window.__APP_CONFIG__=${JSON.stringify(config).replaceAll('<', '\\u003c')};window.__ROUTE_PATH__=${JSON.stringify(path(process.env.ROUTE_PATH || '/blog'))};</script><script type="module">${js}</script></body></html>`);
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${title}</title><link rel="icon" type="image/svg+xml" href="${path('/favicon.svg')}">${clientTag}<style>${css}</style></head><body><div id="root"></div><script>window.__APP_CONFIG__=${JSON.stringify(config).replaceAll('<', '\\u003c')};window.__ROUTE_PATH__=${JSON.stringify(path(process.env.ROUTE_PATH || '/blog'))};</script><script type="module">${js}</script></body></html>`);
