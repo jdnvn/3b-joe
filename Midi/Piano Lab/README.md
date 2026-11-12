@@ -1,4 +1,4 @@
-Serves Pocket, a single-page browser loop studio, on the existing space-authenticated `/piano-lab` route. No downstream steps or external services.
+Serves a single-page browser music studio on the existing space-authenticated `/piano-lab` route. No downstream steps or external services. The interface uses a compact session header, standard track and chord names, plain status messages and a Quick start guide; promotional branding and decorative slogans have been removed.
 
 - `App.tsx`: four-track workspace, editor, keyboard/pads, MIDI device attachment and learn mode, manual audio capture/import, static learning guide.
 - `studio.ts`: WebAudio synthesized instruments, lookahead one-bar sequencer, per-track mixing, offline four-bar WAV rendering.

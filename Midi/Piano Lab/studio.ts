@@ -2,9 +2,9 @@ export type Note = {step:number; note:number; length:number; velocity:number};
 export type Track = {name:string; kind:'drums'|'keys'|'bass'|'audio'; volume:number; mute:boolean; solo:boolean; notes:Note[]; buffer?:AudioBuffer; sound:string};
 export const names=['Kick','Snare','Hat','Clap','Tom','Rim','Open hat','Ride'];
 export const initialTracks=():Track[]=>[
- {name:'Pocket drums',kind:'drums',volume:.7,mute:false,solo:false,sound:'kit',notes:[0,8].map(step=>({step,note:0,length:1,velocity:.8})).concat([4,12].map(step=>({step,note:1,length:1,velocity:.7})),[0,2,4,6,8,10,12,14].map(step=>({step,note:2,length:1,velocity:.45})))},
- {name:'Warm keys',kind:'keys',volume:.55,mute:false,solo:false,sound:'warm',notes:[]},
- {name:'Low end',kind:'bass',volume:.5,mute:false,solo:false,sound:'round',notes:[]},
+ {name:'Drums',kind:'drums',volume:.7,mute:false,solo:false,sound:'kit',notes:[0,8].map(step=>({step,note:0,length:1,velocity:.8})).concat([4,12].map(step=>({step,note:1,length:1,velocity:.7})),[0,2,4,6,8,10,12,14].map(step=>({step,note:2,length:1,velocity:.45})))},
+ {name:'Keys',kind:'keys',volume:.55,mute:false,solo:false,sound:'warm',notes:[]},
+ {name:'Bass',kind:'bass',volume:.5,mute:false,solo:false,sound:'round',notes:[]},
  {name:'Guitar / audio',kind:'audio',volume:.7,mute:false,solo:false,sound:'clean',notes:[]}
 ];
 export function voice(ctx:BaseAudioContext,out:AudioNode,kind:string,n:number,at:number,duration:number,velocity:number,sound='warm') {

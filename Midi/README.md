@@ -1,6 +1,6 @@
-A beginner-oriented browser loop studio, branded Pocket. The existing `/piano-lab` route and space authentication are unchanged.
+A browser-based music studio with a compact, neutral workspace. The existing `/piano-lab` route and space authentication are unchanged.
 
-Four tracks: synthesized drums, keys, bass, and one recorded/imported audio clip. Includes a 16-step one-bar editor, live MIDI pad learning keyed by device/channel/note, short note audition and step capture, mute/solo/volume, metronome, mood chord buttons with keyboard highlights, and offline four-bar stereo WAV export.
+Four tracks: synthesized drums, keys, bass, and one recorded/imported audio clip. Includes a 16-step one-bar editor, live MIDI pad learning keyed by device/channel/note, short note audition and step capture, mute/solo/volume, metronome, chord presets with keyboard highlights, and offline four-bar stereo WAV export.
 
 All session data stays in browser memory. Reloading loses patterns, audio and pad assignments; export before leaving. No server uploads, connectors, AI calls or volumes. Guitar capture requests microphone permission only on click, disables audio processing, stops at 60 seconds and releases the input. Monitoring is off. Playback uses the first bar of audio without stretching or trimming controls.
 
