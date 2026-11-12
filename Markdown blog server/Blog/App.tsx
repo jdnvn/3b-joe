@@ -1,5 +1,6 @@
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { ThemePicker } from './theme';
 
 export type Post = { slug: string; title: string; date: number; content: string };
 type Props = { posts: Post[] | null; slug: string; home: string; blog: string };
@@ -15,7 +16,10 @@ export default function App({ posts, slug, home, blog }: Props) {
   return <main className="blog">
     <header className="blog-header">
       <h1 className="site-name"><a href={home}>Joe Donovan</a></h1>
-      {reading && <a className="index-link" href={blog}>All posts</a>}
+      <div className="header-tools">
+        {reading && <a className="index-link" href={blog}>All posts</a>}
+        <ThemePicker />
+      </div>
     </header>
     {posts === null ? <p>Posts are on their way. Check back in a few minutes.</p>
       : !posts.length ? <p>No posts yet.</p>

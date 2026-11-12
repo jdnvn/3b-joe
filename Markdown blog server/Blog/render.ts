@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from 'fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import App, { type Post } from './App';
+import { clientScript } from './theme';
 
 const ROOT = '/storage/blog-site';
 const TYPES: Record<string, string> = {
@@ -62,4 +63,4 @@ await respond(missing ? '404 Not Found' : '200 OK', {
   'Content-Type': 'text/html; charset=utf-8',
   'Cache-Control': 'public, max-age=60',
 }, `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title)}</title><meta name="description" content="${escape(description)}"><meta property="og:title" content="${escape(post?.title ?? 'Joe Donovan')}"><meta property="og:description" content="${escape(description)}"><meta property="og:type" content="${post ? 'article' : 'website'}"><link rel="icon" type="image/svg+xml" href="${path('/favicon.svg')}"><style>${css}</style>${slug ? '' : legacy}</head><body>${html}</body></html>`);
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title)}</title><meta name="description" content="${escape(description)}"><meta property="og:title" content="${escape(post?.title ?? 'Joe Donovan')}"><meta property="og:description" content="${escape(description)}"><meta property="og:type" content="${post ? 'article' : 'website'}"><link rel="icon" type="image/svg+xml" href="${path('/favicon.svg')}"><script>${clientScript}</script><style>${css}</style>${slug ? '' : legacy}</head><body>${html}</body></html>`);

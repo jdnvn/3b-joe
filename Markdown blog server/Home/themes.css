@@ -1,0 +1,28 @@
+/* Shared with the Home step: keep /Home/themes.css and /Blog/themes.css identical.
+   Each theme has a light and dark palette that follows the system setting.
+   Selectors match <html data-theme> and the picker's dots, so each dot shows its theme's accent.
+   Keep each theme's dark block directly after its light block. */
+:root{color-scheme:light dark;--mono:'Lucida Console',Monaco,'Courier New',monospace}
+:root,[data-theme=moss]{--paper:#f4f4ef;--ink:#242823;--line:#bfc3b9;--muted:#646b60;--accent:#7d8f6e}
+@media(prefers-color-scheme:dark){:root,[data-theme=moss]{--paper:#171b17;--ink:#d8dfce;--line:#444d40;--muted:#9aa68f;--accent:#7f9470}}
+[data-theme=sand]{--paper:#f5f0e6;--ink:#2d2822;--line:#cfc4b1;--muted:#75695a;--accent:#b4925f}
+@media(prefers-color-scheme:dark){[data-theme=sand]{--paper:#1b1814;--ink:#e4d9c5;--line:#4b4337;--muted:#aa9a80;--accent:#b89663}}
+[data-theme=tide]{--paper:#eef2f3;--ink:#1f292e;--line:#b9c6cb;--muted:#5a6b73;--accent:#5f8a9c}
+@media(prefers-color-scheme:dark){[data-theme=tide]{--paper:#131a1d;--ink:#cfdde2;--line:#38484f;--muted:#8ba3ad;--accent:#6a95a6}}
+[data-theme=clay]{--paper:#f6efec;--ink:#2e2422;--line:#d3c0ba;--muted:#7b625b;--accent:#b46e5c}
+@media(prefers-color-scheme:dark){[data-theme=clay]{--paper:#1d1614;--ink:#e8d5cf;--line:#4f3d38;--muted:#ae918a;--accent:#c07a68}}
+[data-theme=dusk]{--paper:#f1eff4;--ink:#26232f;--line:#c4bfcf;--muted:#686277;--accent:#8173a6}
+@media(prefers-color-scheme:dark){[data-theme=dusk]{--paper:#17151d;--ink:#dad5e6;--line:#443f52;--muted:#9d96b1;--accent:#9284b8}}
+::selection{background:var(--accent);color:var(--paper)}
+/* Collapsed to the current theme's dot; the other dots slide out on hover, keyboard focus,
+   or (on touch screens) a tap on the current dot, which the script marks with .open. */
+.theme-picker{--page-ink:var(--ink);display:flex;align-items:center}
+html:not([data-js]) .theme-picker{display:none}
+.theme-picker button{width:16px;height:16px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;display:grid;place-items:center;overflow:hidden;transition:width .2s ease .25s,opacity .2s ease .25s}
+.theme-picker button:not([aria-pressed=true]){width:0;opacity:0;pointer-events:none}
+.theme-picker.open button,.theme-picker:has(:focus-visible) button{width:16px;opacity:1;pointer-events:auto;transition-delay:0s}
+@media(hover:hover){.theme-picker:hover button{width:16px;opacity:1;pointer-events:auto;transition-delay:0s}}
+.theme-picker button::after{content:'';width:6px;height:6px;border-radius:50%;background:var(--accent);opacity:.4;transition:opacity .15s,transform .15s}
+.theme-picker button:hover::after{opacity:.8}
+.theme-picker button[aria-pressed=true]::after{opacity:1;transform:scale(1.35)}
+.theme-picker button:focus-visible{outline:1px solid var(--page-ink);outline-offset:0}
