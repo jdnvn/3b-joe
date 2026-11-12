@@ -1,0 +1,4 @@
+color = "orange"
+cron = "*/5 * * * *"
+connectors = [{ name = "joe-github-oauth", type = "github" }]
+timeout = 120

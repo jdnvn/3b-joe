@@ -1,5 +1,7 @@
-Three independent React frontends: Home serves `/` with Joe Donovan and a link to `/blog`; Blog serves `/blog` with a title/date index and hash-linked continuous reading view; Editor serves `/blog-editor` for space members. Blog and Editor call the space-protected API at `/blog-api`, which stores posts in `blog-posts`. Home makes no API calls.
+A personal site whose blog is published from an Obsidian vault in the private GitHub repo `jdnvn/blog`.
 
-Frontend URLs are derived from `_3B_WORKFLOW_BASE_URL` at runtime, preserving draft isolation. There are no frontend-to-API workflow links. Both frontends use the current React template, Tailwind 4 and safe Markdown rendering.
+- **Sync** runs every 5 minutes in Live. When the repo's default branch has a new commit, it reads Markdown files in `Blog/` with `publish: true` frontmatter, converts Obsidian links and image embeds, and writes a snapshot of posts and images to the `blog-site` volume.
+- **Blog** serves `/blog` publicly, rendering the index and post feed on the server from that snapshot.
+- **Home** serves `/` with a link to the blog.
 
-Known access limitation: the blog shell is public in Live, but its API requires space membership. Anonymous reading requires a separately authorized public read-only endpoint; this migration does not expose drafts or write access publicly.
+Git is the only source of posts: to write, add a note to `Blog/` in the vault, set `publish: true`, and push (for example with the Obsidian Git plugin). Unpublishing or deleting a note removes it on the next sync. Frontend URLs are derived from `_3B_WORKFLOW_BASE_URL` at runtime, preserving draft isolation.

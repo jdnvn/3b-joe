@@ -1,5 +1,9 @@
-React blog at `/blog`. The default view lists published post titles and UTC dates, newest first. Clicking a title sets its URL hash and opens a continuous full-text feed, scrolled to that post; all published posts remain in chronological order for scrolling in either direction. Existing hash links work on initial load. All posts links return to the index; Joe Donovan links to the homepage at `/`.
+Public blog at `/blog`, rendered on the server from the `blog-site` volume (mounted read-only) that the Sync step fills from the `jdnvn/blog` GitHub repo. Pages are plain HTML with no client-side data fetching, so readers, search engines, and link previews all see the full content.
 
-Uses direct API calls to `/blog-api` through runtime branch-aware paths, with no downstream workflow links. Markdown rendering does not permit raw HTML, and images load lazily. Individual records and editing remain unchanged.
+- `/blog` lists published post titles and UTC dates, newest first.
+- `/blog?post=<slug>#<slug>` shows the continuous feed of all posts, scrolled to that post, with the post's title and description in the page metadata. An unknown slug returns 404.
+- `/blog?asset=<sha>.<ext>` serves synced images with long-lived caching and a sandboxing content security policy.
+- Old `/blog#<slug>` links are redirected to the post's page.
+- Before the first sync, the page says posts are on their way.
 
-The page is configured public in Live but the API remains space-protected. Anonymous readers cannot fetch posts until a separate public read-only endpoint is provided. Draft routes require space membership.
+Markdown is rendered with react-markdown and GitHub-flavored Markdown (tables, task lists, strikethrough); raw HTML is not rendered and images load lazily. Draft routes require space membership.
