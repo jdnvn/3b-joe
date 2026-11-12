@@ -31,7 +31,8 @@ export default function App({ posts, slug, home, blog }: Props) {
   const SiteName = slug ? 'p' : 'h1';
 
   return <main className="blog">
-    <header className="blog-header">
+    {/* On post pages the header slides back in when the reader scrolls up (see headroom in render.ts). */}
+    <header className={post ? 'blog-header headroom' : 'blog-header'}>
       <div className="brand">
         <SiteName className="site-name"><a href={home}>Joe Donovan</a></SiteName>
         <ThemePicker />

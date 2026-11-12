@@ -69,6 +69,47 @@ const description = post
 const canonical = post ? `${base}${postPath('/blog', post.slug)}` : slug ? '' : `${base}/blog`;
 const css = await Bun.file('./output.css').text();
 const html = renderToStaticMarkup(createElement(App, { posts, slug, home, blog }));
+
+// Post pages: the header scrolls away as usual while reading down. Scrolling back up (by more than a few
+// pixels, once it's out of view) slides it down from the top of the screen; scrolling down slides it away
+// again, and back at the top of the page it returns to its normal place. It stays put while the theme
+// picker is open or something in it has keyboard focus (focus left behind by a click doesn't count).
+function headroom() {
+  const header = document.querySelector<HTMLElement>('.headroom');
+  const main = header?.parentElement;
+  if (!header || !main) return;
+  const SLACK = 8;
+  let last = -1, run = 0, queued = false;
+  const update = () => {
+    queued = false;
+    const root = document.documentElement;
+    // Clamp away the rubber-band overscroll at either end, so a bounce doesn't count as scrolling.
+    const y = Math.min(Math.max(scrollY, 0), Math.max(0, root.scrollHeight - innerHeight));
+    const delta = last < 0 ? 0 : y - last;
+    last = y;
+    run = delta * run > 0 ? run + delta : delta;
+    // The header is the first thing in <main>, so its normal position is the top of <main>.
+    const top = main.getBoundingClientRect().top + scrollY;
+    const bottom = top + header.offsetHeight;
+    const list = header.classList;
+    if (y <= top) return list.remove('on', 'hidden');
+    if (list.contains('on')) {
+      if (run > SLACK && !header.querySelector('.theme-picker.open')) list.add('hidden');
+      else if (run < -SLACK || y <= bottom) list.remove('hidden');
+    } else if (run < -SLACK && y > bottom) {
+      // Pin it just above the screen without animating, then slide it in.
+      list.add('on', 'hidden', 'instant');
+      void header.offsetHeight;
+      list.remove('instant', 'hidden');
+    }
+  };
+  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+  addEventListener('scroll', queue, { passive: true });
+  addEventListener('resize', queue);
+  update();
+}
+const headroomScript = `<script>(${headroom.toString()})()</script>`;
+
 // The oldest links used /blog#<slug>; send them to the post's page.
 const legacy = `<script>if(location.hash.length>1)location.replace(${JSON.stringify(blog + '/')}+encodeURIComponent(location.hash.slice(1)))</script>`;
 
@@ -76,4 +117,4 @@ await respond(missing ? '404 Not Found' : '200 OK', {
   'Content-Type': 'text/html; charset=utf-8',
   'Cache-Control': 'public, max-age=60',
 }, `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title)}</title><meta name="description" content="${escape(description)}"><meta property="og:title" content="${escape(post?.title ?? 'Joe Donovan')}"><meta property="og:description" content="${escape(description)}"><meta property="og:type" content="${post ? 'article' : 'website'}">${canonical ? `<link rel="canonical" href="${escape(canonical)}"><meta property="og:url" content="${escape(canonical)}">` : ''}<link rel="icon" type="image/svg+xml" href="${path('/favicon.svg')}"><script>${clientScript}</script><style>${css}</style>${slug ? '' : legacy}</head><body>${html}</body></html>`);
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title)}</title><meta name="description" content="${escape(description)}"><meta property="og:title" content="${escape(post?.title ?? 'Joe Donovan')}"><meta property="og:description" content="${escape(description)}"><meta property="og:type" content="${post ? 'article' : 'website'}">${canonical ? `<link rel="canonical" href="${escape(canonical)}"><meta property="og:url" content="${escape(canonical)}">` : ''}<link rel="icon" type="image/svg+xml" href="${path('/favicon.svg')}"><script>${clientScript}</script><style>${css}</style>${slug ? '' : legacy}</head><body>${html}${post ? headroomScript : ''}</body></html>`);
