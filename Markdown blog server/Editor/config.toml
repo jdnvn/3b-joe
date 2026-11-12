@@ -1,6 +1,6 @@
 color = "purple"
-route = "/editor"
+route = "/blog-editor"
 route_auth = "space"
 route_type = "webpage"
+title = "Blog editor"
 output = true
-links = ["API"]

@@ -1,0 +1,6 @@
+color = "green"
+route = "/"
+route_auth = "public"
+route_type = "webpage"
+title = "Joe Donovan"
+output = true

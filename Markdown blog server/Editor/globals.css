@@ -1,60 +1,8 @@
 @import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn-3b/source.css";
-@import "./style.css";
 @source "./*.tsx";
-
-@theme inline {
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-mono);
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --shadow: var(--shadow);
-  --button-radius: var(--button-radius);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 12px);
-  --radius-4xl: calc(var(--radius) + 16px);
-}
-
-@layer base {
-  * {
-    @apply border-border outline-ring/50;
-  }
-  body {
-    @apply bg-background text-foreground;
-  }
-}
+:root{color-scheme:light dark;--paper:#f4f4ef;--ink:#242823;--line:#bfc3b9;--muted:#646b60;--mono:'Lucida Console',Monaco,'Courier New',monospace}
+@media(prefers-color-scheme:dark){:root{--paper:#171b17;--ink:#d8dfce;--line:#444d40;--muted:#9aa68f}}
+body{background:var(--paper);color:var(--ink);font:14px/1.7 var(--mono);margin:0}
+.blog{max-width:720px;margin:80px auto;padding:0 24px 64px}.blog-header{border-bottom:2px solid var(--ink);padding-bottom:18px;margin-bottom:32px}.blog-header a{font-size:22px;font-weight:700;letter-spacing:-1px;text-decoration:none}.post-row{display:flex;align-items:baseline;justify-content:space-between;gap:24px;padding:16px 0;border-bottom:1px solid var(--line)}.post-row h2{font-size:14px;font-weight:400;overflow-wrap:anywhere}.date{font-size:12px;color:var(--muted);white-space:nowrap}.post-title{font-size:22px;line-height:1.4;font-weight:700;margin:24px 0 8px}.back{font-size:12px}.markdown{line-height:1.85;overflow-wrap:anywhere;margin-top:32px}.markdown h1,.markdown h2,.markdown h3{font-weight:700;line-height:1.4;margin:1.5em 0 .6em}.markdown h1{font-size:1.5em}.markdown h2{font-size:1.3em}.markdown h3{font-size:1.1em}.markdown p,.markdown ul,.markdown ol,.markdown pre{margin:1em 0}.markdown ul{list-style:square;padding-left:1.5em}.markdown ol{list-style:decimal;padding-left:1.5em}.markdown pre{overflow:auto;padding:1em;border:1px solid var(--line)}.markdown a{text-decoration:underline}.markdown blockquote{border-left:2px solid var(--ink);padding-left:1em}.markdown img{max-width:100%}
+a:hover{background:var(--ink);color:var(--paper)}:focus-visible{outline:2px solid var(--ink);outline-offset:4px}button{border:1px solid var(--ink);padding:6px 12px;border-radius:0;cursor:pointer;box-shadow:2px 2px 0 var(--line)}button:hover,button[aria-pressed=true]{background:var(--ink);color:var(--paper)}button:disabled{opacity:.5;cursor:wait}input:not([type=checkbox]),textarea{border:1px solid var(--line);padding:8px;border-radius:0;background:transparent}.font-serif{font-family:var(--mono)}.text-3xl{font-size:20px}.text-2xl{font-size:16px}input[type=checkbox]{accent-color:var(--ink)}
+@media(max-width:560px){.blog{margin-top:40px}.post-row{align-items:flex-start;flex-direction:column;gap:4px}}

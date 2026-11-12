@@ -1,77 +1,82 @@
-import { useState, useEffect } from "react"
-import { Spinner } from "./shadcn"
+import { useEffect, useState } from 'react';
+import Markdown from 'react-markdown';
 
-const API_BASE = window.__CONTINUATION_PATHS__?.[0] || "/blog-api"
-
-interface Post {
-  id: string; title: string; slug: string; content: string; published: boolean; createdAt: number; updatedAt: number;
-}
+const config = (window as any).__APP_CONFIG__;
+type Post = { id: string; title: string; slug: string; content: string; published: boolean; createdAt: number };
+const readHash = () => {
+  try { return decodeURIComponent(window.location.hash.slice(1)); }
+  catch { return window.location.hash.slice(1); }
+};
+const postLink = (post: Post) => `#${encodeURIComponent(post.slug)}`;
+const dateLabel = (post: Post) => new Date(post.createdAt).toLocaleDateString(undefined, { timeZone: 'UTC' });
+const dateValue = (post: Post) => new Date(post.createdAt).toISOString().slice(0, 10);
 
 export default function App() {
-  const [posts, setPosts] = useState<Post[]>([])
-  const [selected, setSelected] = useState<Post | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [slug, setSlug] = useState(readHash);
 
   useEffect(() => {
-    fetch(`${API_BASE}?action=list`)
-      .then(r => r.json())
-      .then(all => {
-        const published = all.filter((p: Post) => p.published)
-        setPosts(published)
-        setLoading(false)
-        const hash = window.location.hash.slice(1)
-        if (hash) {
-          const found = published.find((p: Post) => p.slug === hash)
-          if (found) setSelected(found)
+    const controller = new AbortController();
+    fetch(`${config.api}?action=list`, { signal: controller.signal })
+      .then(async response => {
+        if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
+          throw Error('Posts are unavailable. The API currently requires space access.');
         }
+        const data = await response.json();
+        if (!Array.isArray(data)) throw Error('Could not load posts.');
+        return data;
       })
-  }, [])
+      .then(data => setPosts(data.filter((post: Post) => post.published)
+        .sort((a: Post, b: Post) => b.createdAt - a.createdAt || a.slug.localeCompare(b.slug))))
+      .catch(error => { if (!controller.signal.aborted) setError(error.message); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, []);
 
-  if (loading) return <div className="flex items-center justify-center h-screen"><Spinner className="h-8 w-8" /></div>
+  useEffect(() => {
+    const change = () => setSlug(readHash());
+    window.addEventListener('hashchange', change);
+    return () => window.removeEventListener('hashchange', change);
+  }, []);
 
-  if (selected) {
-    return (
-      <div className="max-w-3xl mx-auto px-6 py-12">
-        <button onClick={() => setSelected(null)} className="text-sm text-muted-foreground hover:text-foreground mb-8 block">&larr; Back to all posts</button>
-        <article>
-          <h1 className="text-4xl font-bold mb-2">{selected.title}</h1>
-          <time className="text-sm text-muted-foreground block mb-8">{new Date(selected.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}</time>
-          <div className="prose dark:prose-invert max-w-none" dangerouslySetInnerHTML={{ __html: renderMarkdown(selected.content) }} />
-        </article>
-      </div>
-    )
-  }
+  useEffect(() => {
+    if (loading) return;
+    const frame = requestAnimationFrame(() => {
+      if (slug) document.getElementById(slug)?.scrollIntoView({ block: 'start' });
+      else window.scrollTo(0, 0);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [loading, slug]);
 
-  return (
-    <div className="max-w-3xl mx-auto px-6 py-12">
-      <h1 className="text-4xl font-bold mb-2">Blog</h1>
-      <p className="text-muted-foreground mb-12">Latest posts</p>
-      {posts.length === 0 && <p className="text-muted-foreground">No published posts yet.</p>}
-      <div className="space-y-8">
-        {posts.map(p => (
-          <article key={p.id} className="group cursor-pointer" onClick={() => { setSelected(p); window.location.hash = p.slug }}>
-            <h2 className="text-2xl font-semibold group-hover:text-primary transition-colors">{p.title}</h2>
-            <time className="text-sm text-muted-foreground">{new Date(p.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}</time>
-            <p className="mt-2 text-muted-foreground line-clamp-2">{p.content.slice(0, 200)}</p>
-          </article>
-        ))}
-      </div>
-    </div>
-  )
-}
+  const reading = Boolean(slug);
+  const found = posts.some(post => post.slug === slug);
 
-function renderMarkdown(md: string): string {
-  return md
-    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-    .replace(/^### (.+)$/gm, "<h3>$1</h3>")
-    .replace(/^## (.+)$/gm, "<h2>$1</h2>")
-    .replace(/^# (.+)$/gm, "<h1>$1</h1>")
-    .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-    .replace(/\*(.+?)\*/g, "<em>$1</em>")
-    .replace(/`(.+?)`/g, "<code>$1</code>")
-    .replace(/\[(.+?)\]\((.+?)\)/g, '<a href="$2">$1</a>')
-    .replace(/^- (.+)$/gm, "<li>$1</li>")
-    .replace(/(<li>.*<\/li>)/s, "<ul>$1</ul>")
-    .replace(/\n\n/g, "</p><p>")
-    .replace(/^/, "<p>").replace(/$/, "</p>")
+  return <main className="blog">
+    <header className="blog-header">
+      <h1 className="site-name"><a href={config.home}>Joe Donovan</a></h1>
+      {reading && <a className="index-link" href="#">All posts</a>}
+    </header>
+    {loading ? <p role="status">Loading...</p>
+      : error ? <p role="alert">{error}</p>
+      : !posts.length ? <p>No posts yet.</p>
+      : !reading ? <ul className="post-index" aria-label="Posts">
+        {posts.map(post => <li key={post.id}>
+          <a href={postLink(post)}>{post.title}</a>
+          <time className="date" dateTime={dateValue(post)}>{dateLabel(post)}</time>
+        </li>)}
+      </ul>
+      : !found ? <p>Post not found. <a href="#">All posts</a></p>
+      : <>
+        {posts.map(post => <article key={post.id} id={post.slug} className="feed-post">
+          <h2 className="post-title"><a href={postLink(post)}>{post.title}</a></h2>
+          <time className="date" dateTime={dateValue(post)}>{dateLabel(post)}</time>
+          <div className="markdown"><Markdown components={{
+            img: ({ node, ...props }) => <img {...props} loading="lazy" decoding="async" />
+          }}>{post.content}</Markdown></div>
+        </article>)}
+        <footer className="feed-footer"><a href="#">All posts</a></footer>
+      </>}
+  </main>;
 }
