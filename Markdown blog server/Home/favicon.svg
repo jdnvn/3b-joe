@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" shape-rendering="crispEdges">
+  <style>
+    .tile { fill: #242823 }
+    .face { fill: #f4f4ef }
+    .blush { fill: #e59a9a }
+    @media (prefers-color-scheme: dark) {
+      .tile { fill: #d8dfce }
+      .face { fill: #171b17 }
+      .blush { fill: #d27a7e }
+    }
+  </style>
+  <rect class="tile" width="32" height="32" rx="7"/>
+  <g class="face">
+    <!-- eyes -->
+    <rect x="8" y="10" width="4" height="6"/>
+    <rect x="20" y="10" width="4" height="6"/>
+    <!-- smile -->
+    <rect x="12" y="19" width="2" height="2"/>
+    <rect x="14" y="21" width="4" height="2"/>
+    <rect x="18" y="19" width="2" height="2"/>
+  </g>
+  <g class="blush">
+    <rect x="4" y="18" width="4" height="2"/>
+    <rect x="24" y="18" width="4" height="2"/>
+  </g>
+  <!-- eye sparkles -->
+  <g class="tile">
+    <rect x="10" y="11" width="1" height="1"/>
+    <rect x="22" y="11" width="1" height="1"/>
+  </g>
+</svg>

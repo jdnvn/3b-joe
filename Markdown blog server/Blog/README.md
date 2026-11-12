@@ -5,5 +5,6 @@ Public blog at `/blog`, rendered on the server from the `blog-site` volume (moun
 - `/blog?asset=<sha>.<ext>` serves synced images with long-lived caching and a sandboxing content security policy.
 - Old `/blog#<slug>` links are redirected to the post's page.
 - Before the first sync, the page says posts are on their way.
+- Every page links the site favicon, which the Home step serves at `/favicon.svg`.
 
 Markdown is rendered with react-markdown and GitHub-flavored Markdown (tables, task lists, strikethrough); raw HTML is not rendered and images load lazily. Draft routes require space membership.
