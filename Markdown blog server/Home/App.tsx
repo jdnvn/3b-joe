@@ -8,10 +8,12 @@ export default function App() {
     <main className="blog">
       <header className="blog-header">
         <div>
-          <h1 className="site-name">Joe Donovan</h1>
+          <div className="brand">
+            <h1 className="site-name">Joe Donovan</h1>
+            <ThemePicker />
+          </div>
           <p className="tagline">welcome to my corner of the internet</p>
         </div>
-        <ThemePicker />
       </header>
       <nav aria-label="Main navigation">
         <ul className="home-links">

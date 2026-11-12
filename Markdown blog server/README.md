@@ -1,7 +1,7 @@
 A personal site whose blog is published from an Obsidian vault in the private GitHub repo `jdnvn/blog`.
 
 - **Sync** runs every 5 minutes in Live. When the repo's default branch has a new commit, it reads Markdown files in `Blog/` with `publish: true` frontmatter, converts Obsidian links and image embeds, and writes a snapshot of posts and images to the `blog-site` volume.
-- **Blog** serves `/blog` publicly, rendering the index and post feed on the server from that snapshot.
+- **Blog** serves `/blog` publicly, rendering the post index and each post's own page at `/blog/<slug>` on the server from that snapshot.
 - **Home** serves `/` with a short welcome and links to the blog and GitHub.
 
 Both pages share a visitor-selectable color theme (Moss by default, plus Sand, Tide, Clay and Dusk), saved in the browser, and play small synthesized sounds when links and the theme picker are clicked.

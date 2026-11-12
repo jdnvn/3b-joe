@@ -14,10 +14,11 @@
 [data-theme=dusk]{--paper:#f1eff4;--ink:#26232f;--line:#c4bfcf;--muted:#686277;--accent:#8173a6}
 @media(prefers-color-scheme:dark){[data-theme=dusk]{--paper:#17151d;--ink:#dad5e6;--line:#443f52;--muted:#9d96b1;--accent:#9284b8}}
 ::selection{background:var(--accent);color:var(--paper)}
-/* Collapsed to the current theme's dot; the other dots slide out on hover, keyboard focus,
-   or (on touch screens) a tap on the current dot, which the script marks with .open.
-   The picker always reserves room for all five 16px dots, so opening it never reflows the header. */
-.theme-picker{--page-ink:var(--ink);display:flex;align-items:center;justify-content:flex-end;flex:none;width:80px}
+/* Collapsed to the current theme's dot at the left edge. On hover, keyboard focus, or (on touch screens)
+   a tap on the current dot, which the script marks with .open, all five dots slide out in their fixed
+   order; closing collapses back onto the chosen dot. The picker always reserves room for all five 16px
+   dots, so opening it never reflows the header. */
+.theme-picker{--page-ink:var(--ink);display:flex;align-items:center;justify-content:flex-start;flex:none;width:80px}
 html:not([data-js]) .theme-picker{display:none}
 .theme-picker button{width:16px;height:16px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;display:grid;place-items:center;overflow:hidden;transition:width .2s ease .25s,opacity .2s ease .25s}
 .theme-picker button:not([aria-pressed=true]){width:0;opacity:0;pointer-events:none}

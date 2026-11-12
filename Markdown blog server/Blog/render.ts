@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import App, { type Post } from './App';
+import App, { postPath, type Post } from './App';
 import { clientScript } from './theme';
 
 const ROOT = '/storage/blog-site';
@@ -43,24 +43,37 @@ if (asset !== null) {
   process.exit(0);
 }
 
+// Each post has its own page at /blog/<slug>. Old /blog?post=<slug> links redirect there.
+const legacySlug = url.searchParams.get('post');
+if (legacySlug) {
+  await respond('301 Moved Permanently', {
+    Location: postPath(blog, legacySlug),
+    'Cache-Control': 'public, max-age=3600',
+    'Content-Type': 'text/plain; charset=utf-8',
+  }, 'Moved');
+  process.exit(0);
+}
+let slug = url.pathname.replace(/^\/blog(?=\/|$)/, '').replace(/^\/+|\/+$/g, '');
+try { slug = decodeURIComponent(slug); } catch {}
+
 const site = existsSync(`${ROOT}/site.json`) ? JSON.parse(readFileSync(`${ROOT}/site.json`, 'utf8')) : null;
 const posts: Post[] | null = site?.posts ?? null;
-const slug = url.searchParams.get('post') ?? '';
 const post = posts?.find(p => p.slug === slug);
-const missing = Boolean(slug) && !post;
+const missing = Boolean(slug) && posts !== null && !post;
 
 const escape = (text: string) => text.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 const title = post ? `${post.title} · Joe Donovan` : 'Joe Donovan';
 const description = post
   ? post.content.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[#>*_`~\-|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160)
   : 'Writing by Joe Donovan.';
+const canonical = post ? `${base}${postPath('/blog', post.slug)}` : slug ? '' : `${base}/blog`;
 const css = await Bun.file('./output.css').text();
 const html = renderToStaticMarkup(createElement(App, { posts, slug, home, blog }));
-// Older links used #slug on /blog; send them to the post's page.
-const legacy = `<script>if(!location.search&&location.hash.length>1)location.replace('?post='+location.hash.slice(1)+location.hash)</script>`;
+// The oldest links used /blog#<slug>; send them to the post's page.
+const legacy = `<script>if(location.hash.length>1)location.replace(${JSON.stringify(blog + '/')}+encodeURIComponent(location.hash.slice(1)))</script>`;
 
 await respond(missing ? '404 Not Found' : '200 OK', {
   'Content-Type': 'text/html; charset=utf-8',
   'Cache-Control': 'public, max-age=60',
 }, `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title)}</title><meta name="description" content="${escape(description)}"><meta property="og:title" content="${escape(post?.title ?? 'Joe Donovan')}"><meta property="og:description" content="${escape(description)}"><meta property="og:type" content="${post ? 'article' : 'website'}"><link rel="icon" type="image/svg+xml" href="${path('/favicon.svg')}"><script>${clientScript}</script><style>${css}</style>${slug ? '' : legacy}</head><body>${html}</body></html>`);
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title)}</title><meta name="description" content="${escape(description)}"><meta property="og:title" content="${escape(post?.title ?? 'Joe Donovan')}"><meta property="og:description" content="${escape(description)}"><meta property="og:type" content="${post ? 'article' : 'website'}">${canonical ? `<link rel="canonical" href="${escape(canonical)}"><meta property="og:url" content="${escape(canonical)}">` : ''}<link rel="icon" type="image/svg+xml" href="${path('/favicon.svg')}"><script>${clientScript}</script><style>${css}</style>${slug ? '' : legacy}</head><body>${html}</body></html>`);
