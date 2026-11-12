@@ -1,5 +1,0 @@
-color = "blue"
-route = "/login"
-route_auth = "public"
-output = true
-links = ["Check Login"]

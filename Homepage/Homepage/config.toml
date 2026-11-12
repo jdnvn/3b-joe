@@ -1,6 +1,6 @@
 color = "purple"
 output = true
-route = "/"
+route = "/homepage"
 route_type = "webpage"
 title = "Homepage"
 pinned = true
