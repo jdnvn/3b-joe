@@ -1,24 +1,9 @@
-An interactive music-making lab for a guitarist learning piano — built for someone who knows how music should feel but doesn't know the names for any of it. It's a single-page web app: no external services, no stored data, nothing written anywhere.
+A beginner-oriented browser loop studio, branded Pocket. The existing `/piano-lab` route and space authentication are unchanged.
 
-**Trigger:** open `/piano-lab` in a browser. The route is restricted to members of this space.
+Four tracks: synthesized drums, keys, bass, and one recorded/imported audio clip. Includes a 16-step one-bar editor, live MIDI pad learning keyed by device/channel/note, short note audition and step capture, mute/solo/volume, metronome, mood chord buttons with keyboard highlights, and offline four-bar stereo WAV export.
 
-Everything happens client-side in the one step, [Piano Lab](<Piano Lab/README.md>):
+All session data stays in browser memory. Reloading loses patterns, audio and pad assignments; export before leaving. No server uploads, connectors, AI calls or volumes. Guitar capture requests microphone permission only on click, disables audio processing, stops at 60 seconds and releases the input. Monitoring is off. Playback uses the first bar of audio without stretching or trimming controls.
 
-- **Chords by vibe** — pick a mood, get the chords, with the exact keys and finger numbers marked on an on-screen keyboard
-- **Guitar chords, on keys** — tap a shape you already know on guitar and see where it lives on a piano
-- **Drum kit** — eight synthesized drums, preset grooves, a 16-step sequencer, and playable pads, so there's something to play along to
-- **Selectable sounds** — electric piano, organ, dreamy pad, music box and more
-- **Theory tools**, collapsed behind a toggle — note names, chord detection, progressions and voicings, for whenever the names start to matter
+This is a compact loop instrument, not feature parity with Ableton. No arrangement timeline, project save, plugins, count-in, sustained MIDI note recording or AI coach. The learning tab is a concise static guide. Previous lesson/theory source files remain in the step but are not mounted by the new application.
 
-Input comes from a MIDI controller via the Web MIDI API, or the computer keyboard (`A`–`'` for notes, `Z`–`,` for drums). All sound is generated with WebAudio — no samples to load.
-
-The step returns the full HTML page as its HTTP response. There are no downstream steps, no connectors and no side effects.
-
-Requires a Chromium-based browser for MIDI — Safari and Firefox don't ship Web MIDI, and the page says so and falls back to the computer keyboard. Everything else works in any browser.
-
-Pointers for common changes:
-
-- New vibe, new chord set, or another guitar shape — [Piano Lab/vibes.ts](<Piano Lab/vibes.ts>)
-- New groove or drum sound — [Piano Lab/drums.ts](<Piano Lab/drums.ts>)
-- New keyboard sound — the `PRESETS` list in [Piano Lab/synth.ts](<Piano Lab/synth.ts>)
-- Layout and copy — [Piano Lab/App.tsx](<Piano Lab/App.tsx>) and [Piano Lab/components](<Piano Lab/components>)
+See the step README for implementation details and hardware verification limits.
