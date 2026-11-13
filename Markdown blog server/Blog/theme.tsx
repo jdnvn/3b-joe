@@ -27,6 +27,100 @@ function client(ids: string[], fallback: string, mark: string) {
     if (saved && ids.includes(saved)) initial = saved;
   } catch {}
   root.dataset.theme = initial;
+  // Light or dark: follows the system unless the visitor has clicked the current heart, which flips it
+  // and saves the choice (data-mode on <html>; see themes.css).
+  const modeKey = 'mode';
+  try {
+    const mode = localStorage.getItem(modeKey);
+    if (mode === 'light' || mode === 'dark') root.dataset.mode = mode;
+  } catch {}
+  const setMode = () => {
+    const dark = root.dataset.mode ? root.dataset.mode === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    const mode = dark ? 'light' : 'dark';
+    root.dataset.mode = mode;
+    try { localStorage.setItem(modeKey, mode); } catch {}
+  };
+  // The new look grows out of the clicked heart, heart-shaped, over the old one (see themes.css).
+  // Browsers without View Transitions, or visitors who ask for reduced motion, get an instant switch.
+  const toggleMode = (from: Element): Promise<unknown> => {
+    const doc = document as any;
+    if (!doc.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return Promise.resolve(setMode());
+    const box = from.getBoundingClientRect();
+    root.style.setProperty('--vt-x', `${box.left + box.width / 2}px`);
+    root.style.setProperty('--vt-y', `${box.top + box.height / 2}px`);
+    root.classList.add('mode-switch');
+    const transition = doc.startViewTransition(setMode);
+    return transition.finished.finally(() => root.classList.remove("mode-switch"));
+  };
+
+  // Easter egg: double-clicking the current heart cycles the picker's shape (which the light/dark
+  // reveal also uses, via --heart). A few holidays bring their own shape for the day or season;
+  // a shape picked by hand sticks until the next holiday comes around (or ends).
+  // Shapes are Phosphor Icons (https://phosphoricons.com, MIT license), on their 256×256 grid:
+  // the fill weight, except the snowflake and waves, whose fill versions are cut out of a solid
+  // circle or square, so they use the bold weight instead.
+  const p = (d: string) => `<path d='${d}'/>`;
+  const SHAPES: Record<string, string> = {
+    heart: p('M240,102c0,70-103.79,126.66-108.21,129a8,8,0,0,1-7.58,0C119.79,228.66,16,172,16,102A62.07,62.07,0,0,1,78,40c20.65,0,38.73,8.88,50,23.89C139.27,48.88,157.35,40,178,40A62.07,62.07,0,0,1,240,102Z'),
+    star: p('M234.29,114.85l-45,38.83L203,211.75a16.4,16.4,0,0,1-24.5,17.82L128,198.49,77.47,229.57A16.4,16.4,0,0,1,53,211.75l13.76-58.07-45-38.83A16.46,16.46,0,0,1,31.08,86l59-4.76,22.76-55.08a16.36,16.36,0,0,1,30.27,0l22.75,55.08,59,4.76a16.46,16.46,0,0,1,9.37,28.86Z'),
+    sparkle: p('M208,144a15.78,15.78,0,0,1-10.42,14.94L146,178l-19,51.62a15.92,15.92,0,0,1-29.88,0L78,178l-51.62-19a15.92,15.92,0,0,1,0-29.88L78,110l19-51.62a15.92,15.92,0,0,1,29.88,0L146,110l51.62,19A15.78,15.78,0,0,1,208,144ZM152,48h16V64a8,8,0,0,0,16,0V48h16a8,8,0,0,0,0-16H184V16a8,8,0,0,0-16,0V32H152a8,8,0,0,0,0,16Zm88,32h-8V72a8,8,0,0,0-16,0v8h-8a8,8,0,0,0,0,16h8v8a8,8,0,0,0,16,0V96h8a8,8,0,0,0,0-16Z'),
+    flower: p('M210.35,129.36c-.81-.47-1.7-.92-2.62-1.36.92-.44,1.81-.89,2.62-1.36a40,40,0,1,0-40-69.28c-.81.47-1.65,1-2.48,1.59.08-1,.13-2,.13-3a40,40,0,0,0-80,0c0,.94,0,1.94.13,3-.83-.57-1.67-1.12-2.48-1.59a40,40,0,1,0-40,69.28c.81.47,1.7.92,2.62,1.36-.92.44-1.81.89-2.62,1.36a40,40,0,1,0,40,69.28c.81-.47,1.65-1,2.48-1.59-.08,1-.13,2-.13,2.95a40,40,0,0,0,80,0c0-.94-.05-1.94-.13-2.95.83.57,1.67,1.12,2.48,1.59A39.79,39.79,0,0,0,190.29,204a40.43,40.43,0,0,0,10.42-1.38,40,40,0,0,0,9.64-73.28ZM128,156a28,28,0,1,1,28-28A28,28,0,0,1,128,156Z'),
+    clover: p('M228,120c0,22.63-6,36.72-17.93,41.87a27.3,27.3,0,0,1-11,2.13,41.75,41.75,0,0,1-8.4-.93,4.05,4.05,0,0,1-2.52-1.64,368.49,368.49,0,0,0-47.75-55.26,8,8,0,0,0-11,11.62c14.84,13.91,64.13,63.49,78.32,120.27a8,8,0,0,1-5.82,9.7A8.13,8.13,0,0,1,200,248a8,8,0,0,1-7.75-6.06c-4.12-16.47-11.65-32.48-20.46-47.09a25.85,25.85,0,0,1-1.9,7.21C164.72,214,150.63,220,128,220s-36.72-6-41.88-17.94c-5.45-12.58-.39-30.82,15-54.21.68-1,1.36-2,2-3l-3,2C82.84,158.27,68.35,164,56.89,164a27.3,27.3,0,0,1-11-2.13C34,156.72,28,142.63,28,120s6-36.72,17.93-41.88c12.59-5.45,30.83-.39,54.22,15l3,2q-1-1.5-2-3c-15.41-23.39-20.47-41.63-15-54.22C91.28,26,105.37,20,128,20s36.72,6,41.88,17.93c5.45,12.59.39,30.83-15,54.22q-1,1.53-2,3l3-2c23.39-15.41,41.63-20.47,54.22-15C222,83.28,228,97.37,228,120Z'),
+    leaf: p('M223.45,40.07a8,8,0,0,0-7.52-7.52C139.8,28.08,78.82,51,52.82,94a87.09,87.09,0,0,0-12.76,49A101.72,101.72,0,0,0,46.7,175.2a4,4,0,0,0,6.61,1.43l85-86.3a8,8,0,0,1,11.32,11.32L56.74,195.94,42.55,210.13a8.2,8.2,0,0,0-.6,11.1,8,8,0,0,0,11.71.43l16.79-16.79c14.14,6.84,28.41,10.57,42.56,11.07q1.67.06,3.33.06A86.93,86.93,0,0,0,162,203.18C205,177.18,227.93,116.21,223.45,40.07Z'),
+    wave: p('M225.24,174.74a12,12,0,0,1-1.58,16.89C205.49,206.71,189.06,212,174.15,212c-19.76,0-36.86-9.29-51.88-17.44-25.06-13.62-44.86-24.37-74.61.3a12,12,0,1,1-15.32-18.48c42.25-35,75-17.23,101.39-2.92,25.06,13.61,44.86,24.37,74.61-.3A12,12,0,0,1,225.24,174.74Zm-16.9-57.59c-29.75,24.67-49.55,13.91-74.61.3-26.35-14.3-59.14-32.11-101.39,2.92a12,12,0,0,0,15.32,18.48c29.75-24.67,49.55-13.92,74.61-.3,15,8.15,32.12,17.44,51.88,17.44,14.91,0,31.34-5.29,49.51-20.36a12,12,0,0,0-15.32-18.48ZM47.66,82.84c29.75-24.67,49.55-13.92,74.61-.3,15,8.15,32.12,17.44,51.88,17.44,14.91,0,31.34-5.29,49.51-20.36a12,12,0,0,0-15.32-18.48c-29.75,24.67-49.55,13.92-74.61.3-26.35-14.3-59.14-32.11-101.39,2.93A12,12,0,1,0,47.66,82.84Z'),
+    egg: p('M216,152a88,88,0,0,1-176,0c0-30.77,10.7-64.46,29.34-92.44C87.53,32.29,109.46,16,128,16s40.47,16.29,58.66,43.56C205.3,87.54,216,121.23,216,152Z'),
+    ghost: p('M128,24a96.11,96.11,0,0,0-96,96v96a8,8,0,0,0,13.07,6.19l24.26-19.85L93.6,222.19a8,8,0,0,0,10.13,0L128,202.34l24.27,19.85a8,8,0,0,0,10.13,0l24.27-19.85,24.26,19.85A8,8,0,0,0,224,216V120A96.11,96.11,0,0,0,128,24ZM100,128a12,12,0,1,1,12-12A12,12,0,0,1,100,128Zm56,0a12,12,0,1,1,12-12A12,12,0,0,1,156,128Z'),
+    snowflake: p('M227.65,149.14a12,12,0,0,1-8.79,14.51l-20.67,5.08,5.4,20.16a12,12,0,0,1-23.18,6.22l-7.29-27.2L140,148.78V187l20.48,20.48a12,12,0,0,1-17,17L128,209l-15.51,15.52a12,12,0,0,1-17-17L116,187V148.78L82.88,167.91l-7.29,27.2a12,12,0,0,1-23.18-6.22l5.4-20.16-20.67-5.08a12,12,0,1,1,5.72-23.3l27.89,6.85L104,128,70.75,108.8l-27.89,6.85A11.8,11.8,0,0,1,40,116a12,12,0,0,1-2.85-23.65l20.67-5.08-5.4-20.16a12,12,0,0,1,23.18-6.22l7.29,27.2L116,107.21V69L95.52,48.48a12,12,0,0,1,17-17L128,47l15.51-15.52a12,12,0,1,1,17,17L140,69v38.24l33.12-19.12,7.29-27.2a12,12,0,0,1,23.18,6.22l-5.4,20.16,20.67,5.08A12,12,0,0,1,216,116a11.8,11.8,0,0,1-2.87-.35l-27.89-6.85L152,128l33.25,19.2,27.89-6.85A12,12,0,0,1,227.65,149.14Z'),
+    confetti: p('M111.49,52.63a15.8,15.8,0,0,0-26,5.77L33,202.78A15.83,15.83,0,0,0,47.76,224a16,16,0,0,0,5.46-1l144.37-52.5a15.8,15.8,0,0,0,5.78-26ZM65.14,161.13l19.2-52.79,63.32,63.32-52.8,19.2ZM160,72a37.8,37.8,0,0,1,3.84-15.58C169.14,45.83,179.14,40,192,40c6.7,0,11-2.29,13.65-7.21A22,22,0,0,0,208,23.94,8,8,0,0,1,224,24c0,12.86-8.52,32-32,32-6.7,0-11,2.29-13.65,7.21A22,22,0,0,0,176,72.06,8,8,0,0,1,160,72ZM136,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm101.66,82.34a8,8,0,1,1-11.32,11.31l-16-16a8,8,0,0,1,11.32-11.32Zm4.87-42.75-24,8a8,8,0,0,1-5.06-15.18l24-8a8,8,0,0,1,5.06,15.18Z'),
+    circle: p('M232,128A104,104,0,1,1,128,24,104.13,104.13,0,0,1,232,128Z'),
+  };
+  // The light/dark reveal grows the shape from the clicked heart's center, so that area has to be
+  // solidly inside the shape, with no gaps that would leave the old look stuck until the very end.
+  // Shapes with holes, cut-outs or thin strokes get a solid core under them for the reveal only.
+  const CORE = "<circle cx='128' cy='128' r='64'/>";
+  const NEEDS_CORE = ['sparkle', 'flower', 'leaf', 'wave', 'snowflake', 'confetti'];
+  const CYCLE = Object.keys(SHAPES);
+  // Holidays, by the visitor's local date: New Year's Day, Easter week, St. Patrick's Day, the
+  // Fourth of July, Halloween week, Thanksgiving week (US) and all of December.
+  const today = new Date(), year = today.getFullYear(), month = today.getMonth() + 1, day = today.getDate();
+  const at = (m: number, d: number) => new Date(year, m - 1, d).getTime();
+  const now = at(month, day), DAY = 86400000;
+  const easter = (() => {
+    const a = year % 19, b = Math.floor(year / 100), c = year % 100, d = Math.floor(b / 4), e = b % 4;
+    const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+    const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+    return at(Math.floor((h + l - 7 * m + 114) / 31), ((h + l - 7 * m + 114) % 31) + 1);
+  })();
+  const thanksgiving = at(11, 1 + ((11 - new Date(year, 10, 1).getDay()) % 7) + 21);
+  const season = month === 1 && day === 1 ? 'confetti'
+    : now >= easter - 6 * DAY && now <= easter ? 'egg'
+    : month === 3 && day === 17 ? 'clover'
+    : month === 7 && day === 4 ? 'star'
+    : month === 10 && day >= 24 ? 'ghost'
+    : now >= thanksgiving - 3 * DAY && now <= thanksgiving + 3 * DAY ? 'leaf'
+    : month === 12 ? 'snowflake' : '';
+  const shapeKey = 'shape';
+  let shape = season || 'heart';
+  try {
+    const saved = JSON.parse(localStorage.getItem(shapeKey) || 'null');
+    if (saved && SHAPES[saved.shape] && saved.season === season) shape = saved.shape;
+  } catch {}
+  const applyShape = () => {
+    root.dataset.shape = shape;
+    const url = (body: string) =>
+      `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'>${body}</svg>`)}")`;
+    root.style.setProperty('--heart', url(SHAPES[shape]));
+    root.style.setProperty('--reveal', url((NEEDS_CORE.includes(shape) ? CORE : '') + SHAPES[shape]));
+  };
+  applyShape();
+  const cycleShape = () => {
+    shape = CYCLE[(CYCLE.indexOf(shape) + 1) % CYCLE.length];
+    try { localStorage.setItem(shapeKey, JSON.stringify({ shape, season })); } catch {}
+    applyShape();
+  };
+  // A click on the current heart waits a moment to see whether a second follows: a double click
+  // changes the shape instead of flipping light/dark.
+  let pendingFlip: ReturnType<typeof setTimeout> | undefined;
 
   const sync = () => {
     const current = root.dataset.theme || fallback;
@@ -384,8 +478,31 @@ function client(ids: string[], fallback: string, mark: string) {
     if (!button) return close();
     const theme = button.dataset.theme!;
     if (button.getAttribute('aria-pressed') === 'true') {
-      // On touch screens, tapping the current heart opens or closes the picker.
-      if (!matchMedia('(hover: hover)').matches) button.closest('.theme-picker')!.classList.toggle('open');
+      // Clicking the current heart flips light/dark. On touch screens the first tap opens the picker
+      // instead (there's no hover), and tapping the current heart again while it's open flips the mode.
+      const picker = button.closest('.theme-picker')!;
+      if (!matchMedia('(hover: hover)').matches && !picker.classList.contains('open')) picker.classList.add('open');
+      else if (pendingFlip) {
+        clearTimeout(pendingFlip);
+        pendingFlip = undefined;
+        cycleShape();
+      } else pendingFlip = setTimeout(() => {
+        pendingFlip = undefined;
+        // Keep the hearts out while the mode switches: the transition briefly takes hover away from
+        // the page, which would otherwise collapse them. With a mouse they close once it moves off
+        // the picker (hover can read stale right after a transition, so this watches real movement).
+        const held = !picker.classList.contains('open');
+        if (held) picker.classList.add('open');
+        toggleMode(button).catch(() => {}).then(() => {
+          if (!held || !matchMedia('(hover: hover)').matches) return;
+          const off = (ev: PointerEvent) => {
+            if (ev.target instanceof Node && picker.contains(ev.target)) return;
+            picker.classList.remove('open');
+            document.removeEventListener('pointermove', off);
+          };
+          document.addEventListener('pointermove', off, { passive: true });
+        });
+      }, 260);
       return;
     }
     root.dataset.theme = theme;

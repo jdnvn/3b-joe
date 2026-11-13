@@ -52,11 +52,11 @@ export default function App({ posts, slug, home, blog }: Props) {
         <footer className="post-footer">
           {(older || newer) && <nav className="post-nav" aria-label="More posts">
             {older && <div className="post-nav-prev">
-              <span className="nav-label">← Previous</span>
+              <span className="nav-label">Previous</span>
               <a href={postPath(blog, older.slug)} rel="prev">{older.title}</a>
             </div>}
             {newer && <div className="post-nav-next">
-              <span className="nav-label">Next →</span>
+              <span className="nav-label">Next</span>
               <a href={postPath(blog, newer.slug)} rel="next">{newer.title}</a>
             </div>}
           </nav>}

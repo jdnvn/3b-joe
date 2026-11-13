@@ -1,28 +1,36 @@
 /* Shared with the Home step: keep /Home/themes.css and /Blog/themes.css identical.
-   Each theme has a light and dark palette that follows the system setting.
+   Each theme has a light and dark palette that follows the system setting unless <html data-mode="light"|"dark">
+   (set by clicking the current heart) overrides it.
    Selectors match <html data-theme> and the picker's hearts, so each heart shows its theme's color.
    Keep each theme's dark block directly after its light block.
    --accent is the theme's quiet color. --pop is a soft second color that sets it off (apricot on Moss, rose on Tide, and so on),
    used for thin details: link underlines, bullets, rules and the picker hearts. --pop-soft is a pale tint of it
    mixed into the page color, used behind hovered links and selected text, with the normal ink on top. */
+html[data-mode=light]{color-scheme:light}html[data-mode=dark]{color-scheme:dark}
 :root{color-scheme:light dark;--mono:'Lucida Console',Monaco,Menlo,Consolas,'Courier New',monospace;--pop-soft:color-mix(in srgb,var(--pop) 22%,var(--paper))}
 :root,[data-theme=moss]{--paper:#f4f4ef;--ink:#242823;--line:#bfc3b9;--muted:#646b60;--accent:#7d8f6e;--pop:#d98f62}
-@media(prefers-color-scheme:dark){:root,[data-theme=moss]{--paper:#171b17;--ink:#d8dfce;--line:#444d40;--muted:#9aa68f;--accent:#7f9470;--pop:#cf9670}}
+@media(prefers-color-scheme:dark){html:not([data-mode=light]):is(:root,[data-theme=moss]),html:not([data-mode=light]) :is(:root,[data-theme=moss]){--paper:#171b17;--ink:#d8dfce;--line:#444d40;--muted:#9aa68f;--accent:#7f9470;--pop:#cf9670}}
+html[data-mode=dark]:is(:root,[data-theme=moss]),html[data-mode=dark] :is(:root,[data-theme=moss]){--paper:#171b17;--ink:#d8dfce;--line:#444d40;--muted:#9aa68f;--accent:#7f9470;--pop:#cf9670}
 [data-theme=sand]{--paper:#f5f0e6;--ink:#2d2822;--line:#cfc4b1;--muted:#75695a;--accent:#b4925f;--pop:#6f8bd0}
-@media(prefers-color-scheme:dark){[data-theme=sand]{--paper:#1b1814;--ink:#e4d9c5;--line:#4b4337;--muted:#aa9a80;--accent:#b89663;--pop:#8197cf}}
+@media(prefers-color-scheme:dark){html:not([data-mode=light]):is([data-theme=sand]),html:not([data-mode=light]) :is([data-theme=sand]){--paper:#1b1814;--ink:#e4d9c5;--line:#4b4337;--muted:#aa9a80;--accent:#b89663;--pop:#8197cf}}
+html[data-mode=dark]:is([data-theme=sand]),html[data-mode=dark] :is([data-theme=sand]){--paper:#1b1814;--ink:#e4d9c5;--line:#4b4337;--muted:#aa9a80;--accent:#b89663;--pop:#8197cf}
 [data-theme=tide]{--paper:#eef2f3;--ink:#1f292e;--line:#b9c6cb;--muted:#5a6b73;--accent:#5f8a9c;--pop:#d9809f}
-@media(prefers-color-scheme:dark){[data-theme=tide]{--paper:#131a1d;--ink:#cfdde2;--line:#38484f;--muted:#8ba3ad;--accent:#6a95a6;--pop:#c98aa1}}
+@media(prefers-color-scheme:dark){html:not([data-mode=light]):is([data-theme=tide]),html:not([data-mode=light]) :is([data-theme=tide]){--paper:#131a1d;--ink:#cfdde2;--line:#38484f;--muted:#8ba3ad;--accent:#6a95a6;--pop:#c98aa1}}
+html[data-mode=dark]:is([data-theme=tide]),html[data-mode=dark] :is([data-theme=tide]){--paper:#131a1d;--ink:#cfdde2;--line:#38484f;--muted:#8ba3ad;--accent:#6a95a6;--pop:#c98aa1}
 [data-theme=clay]{--paper:#f6efec;--ink:#2e2422;--line:#d3c0ba;--muted:#7b625b;--accent:#b46e5c;--pop:#4fa89d}
-@media(prefers-color-scheme:dark){[data-theme=clay]{--paper:#1d1614;--ink:#e8d5cf;--line:#4f3d38;--muted:#ae918a;--accent:#c07a68;--pop:#62b0a6}}
+@media(prefers-color-scheme:dark){html:not([data-mode=light]):is([data-theme=clay]),html:not([data-mode=light]) :is([data-theme=clay]){--paper:#1d1614;--ink:#e8d5cf;--line:#4f3d38;--muted:#ae918a;--accent:#c07a68;--pop:#62b0a6}}
+html[data-mode=dark]:is([data-theme=clay]),html[data-mode=dark] :is([data-theme=clay]){--paper:#1d1614;--ink:#e8d5cf;--line:#4f3d38;--muted:#ae918a;--accent:#c07a68;--pop:#62b0a6}
 [data-theme=dusk]{--paper:#f1eff4;--ink:#26232f;--line:#c4bfcf;--muted:#686277;--accent:#8173a6;--pop:#c9a23f}
-@media(prefers-color-scheme:dark){[data-theme=dusk]{--paper:#17151d;--ink:#dad5e6;--line:#443f52;--muted:#9d96b1;--accent:#9284b8;--pop:#c7a95a}}
+@media(prefers-color-scheme:dark){html:not([data-mode=light]):is([data-theme=dusk]),html:not([data-mode=light]) :is([data-theme=dusk]){--paper:#17151d;--ink:#dad5e6;--line:#443f52;--muted:#9d96b1;--accent:#9284b8;--pop:#c7a95a}}
+html[data-mode=dark]:is([data-theme=dusk]),html[data-mode=dark] :is([data-theme=dusk]){--paper:#17151d;--ink:#dad5e6;--line:#443f52;--muted:#9d96b1;--accent:#9284b8;--pop:#c7a95a}
 ::selection{background:var(--pop-soft);color:var(--ink)}
 /* Collapsed to the current theme's heart at the left edge. On hover, keyboard focus, or (on touch screens)
    a tap on the current heart, which the script marks with .open, all five hearts slide out in their fixed
    order; closing collapses back onto the chosen one. The picker always reserves room for all five 16px
    buttons, so opening it never reflows the header. Each heart is the button's ::after filled with its
    theme's --pop color and cut to shape by the --heart mask. */
-.theme-picker{--page-ink:var(--ink);--heart:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.6C5.4 16.9 1.5 13.1 1.5 8.6 1.5 5.2 4.1 2.6 7.3 2.6c1.9 0 3.6.9 4.7 2.4 1.1-1.5 2.8-2.4 4.7-2.4 3.2 0 5.8 2.6 5.8 6 0 4.5-3.9 8.3-10.5 13z'/%3E%3C/svg%3E");display:flex;align-items:center;justify-content:flex-start;flex:none;width:80px}
+:root{--heart:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21.6C5.4 16.9 1.5 13.1 1.5 8.6 1.5 5.2 4.1 2.6 7.3 2.6c1.9 0 3.6.9 4.7 2.4 1.1-1.5 2.8-2.4 4.7-2.4 3.2 0 5.8 2.6 5.8 6 0 4.5-3.9 8.3-10.5 13z'/%3E%3C/svg%3E")}
+.theme-picker{--page-ink:var(--ink);display:flex;align-items:center;justify-content:flex-start;flex:none;width:80px}
 html:not([data-js]) .theme-picker{display:none}
 /* Hidden by default; the current theme's heart is picked out by matching <html data-theme>, which the head
    script sets before first paint. That way it shows immediately, even on server-rendered pages where the
@@ -35,3 +43,10 @@ html[data-theme=moss] .theme-picker [data-theme=moss],html[data-theme=sand] .the
 .theme-picker button:hover::after{opacity:.8}
 html[data-theme=moss] .theme-picker [data-theme=moss]::after,html[data-theme=sand] .theme-picker [data-theme=sand]::after,html[data-theme=tide] .theme-picker [data-theme=tide]::after,html[data-theme=clay] .theme-picker [data-theme=clay]::after,html[data-theme=dusk] .theme-picker [data-theme=dusk]::after{opacity:1;transform:scale(1.3)}
 .theme-picker button:focus-visible{outline:1px solid var(--page-ink);outline-offset:0}
+/* Light/dark switch: the new look grows out of the clicked heart in a heart shape (View Transitions,
+   where supported; the script sets --vt-x/--vt-y to the heart's center and adds .mode-switch). */
+@property --vt-size{syntax:'<length>';inherits:false;initial-value:0px}
+@keyframes heart-grow{to{--vt-size:700vmax}}
+html.mode-switch::view-transition-old(root),html.mode-switch::view-transition-new(root){animation:none;mix-blend-mode:normal}
+html.mode-switch::view-transition-new(root){-webkit-mask:var(--reveal,var(--heart)) no-repeat;mask:var(--reveal,var(--heart)) no-repeat;-webkit-mask-size:var(--vt-size);mask-size:var(--vt-size);-webkit-mask-position:calc(var(--vt-x) - var(--vt-size)/2) calc(var(--vt-y) - var(--vt-size)*.5);mask-position:calc(var(--vt-x) - var(--vt-size)/2) calc(var(--vt-y) - var(--vt-size)*.5);animation:heart-grow .9s cubic-bezier(.55,0,.75,.4) forwards}
+html.mode-switch body{transition:none}

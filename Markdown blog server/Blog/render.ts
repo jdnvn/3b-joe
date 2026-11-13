@@ -95,6 +95,9 @@ function headroom() {
     const y = Math.min(Math.max(scrollY, 0), Math.max(0, root.scrollHeight - innerHeight));
     const delta = last < 0 ? 0 : y - last;
     last = y;
+    // Reading progress for the 2px line along the pinned header's bottom edge.
+    const room = root.scrollHeight - innerHeight;
+    header.style.setProperty('--read', String(room > 0 ? y / room : 1));
     run = delta * run > 0 ? run + delta : delta;
     // The header is the first thing in <main>, so its normal position is the top of <main>.
     const top = main.getBoundingClientRect().top + scrollY;
