@@ -1,5 +1,5 @@
-color = "green"
+color = "purple"
+output = true
 route = "/games/create"
 route_auth = "public"
-output = true
 timeout = 10

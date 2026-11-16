@@ -1,4 +1,4 @@
-color = "teal"
+color = "red"
 route = "/games/api"
 route_auth = "public"
 output = true
