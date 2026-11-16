@@ -1,0 +1,5 @@
+color = "purple"
+output = true
+route = "/piano-lab"
+route_auth = "space"
+route_type = "webpage"
