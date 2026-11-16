@@ -1,4 +1,4 @@
-color = "purple"
+color = "teal"
 output = true
 route = "/games/create"
 route_auth = "public"
