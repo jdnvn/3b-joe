@@ -44,9 +44,10 @@ html[data-theme=moss] .theme-picker [data-theme=moss],html[data-theme=sand] .the
 html[data-theme=moss] .theme-picker [data-theme=moss]::after,html[data-theme=sand] .theme-picker [data-theme=sand]::after,html[data-theme=tide] .theme-picker [data-theme=tide]::after,html[data-theme=clay] .theme-picker [data-theme=clay]::after,html[data-theme=dusk] .theme-picker [data-theme=dusk]::after{opacity:1;transform:scale(1.3)}
 .theme-picker button:focus-visible{outline:1px solid var(--page-ink);outline-offset:0}
 /* Light/dark switch: the new look grows out of the clicked heart in a heart shape (View Transitions,
-   where supported; the script sets --vt-x/--vt-y to the heart's center and adds .mode-switch). */
+   where supported; the script sets --vt-x/--vt-y to the heart's center and adds .mode-switch). It starts
+   fast and eases out, so the change is already plain on the first frame after the press. */
 @property --vt-size{syntax:'<length>';inherits:false;initial-value:0px}
 @keyframes heart-grow{to{--vt-size:700vmax}}
 html.mode-switch::view-transition-old(root),html.mode-switch::view-transition-new(root){animation:none;mix-blend-mode:normal}
-html.mode-switch::view-transition-new(root){-webkit-mask:var(--reveal,var(--heart)) no-repeat;mask:var(--reveal,var(--heart)) no-repeat;-webkit-mask-size:var(--vt-size);mask-size:var(--vt-size);-webkit-mask-position:calc(var(--vt-x) - var(--vt-size)/2) calc(var(--vt-y) - var(--vt-size)*.5);mask-position:calc(var(--vt-x) - var(--vt-size)/2) calc(var(--vt-y) - var(--vt-size)*.5);animation:heart-grow .9s cubic-bezier(.55,0,.75,.4) forwards}
+html.mode-switch::view-transition-new(root){-webkit-mask:var(--reveal,var(--heart)) no-repeat;mask:var(--reveal,var(--heart)) no-repeat;-webkit-mask-size:var(--vt-size);mask-size:var(--vt-size);-webkit-mask-position:calc(var(--vt-x) - var(--vt-size)/2) calc(var(--vt-y) - var(--vt-size)*.5);mask-position:calc(var(--vt-x) - var(--vt-size)/2) calc(var(--vt-y) - var(--vt-size)*.5);animation:heart-grow .5s cubic-bezier(.25,.5,.4,1) forwards}
 html.mode-switch body{transition:none}
