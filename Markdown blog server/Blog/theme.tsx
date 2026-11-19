@@ -324,10 +324,9 @@ function client(ids: string[], fallback: string, mark: string, scenes: typeof SC
 
   // A little ASCII scene (see scenes.ts) in the bottom-right corner, chosen at random for each
   // visit, never the same as the last visit's. It's added once the page has loaded and moved into
-  // each page swapped in below, so it stays put while moving around the site. It starts still;
-  // clicking it sets it moving slowly: every 1.2 seconds the next frame shows, stars twinkle and
-  // water lines drift a character sideways, and nothing runs while the tab is hidden.
-  // It's decoration, so it's hidden from screen readers.
+  // each page swapped in below, so it stays put while moving around the site. It never moves on
+  // its own; each click on it shows the next frame, twinkles the stars and drifts the water lines
+  // a character sideways. It's decoration, so it's hidden from screen readers.
   const sceneKey = 'scene';
   let lastScene = '';
   try { lastScene = localStorage.getItem(sceneKey) || ''; } catch {}
@@ -364,20 +363,10 @@ function client(ids: string[], fallback: string, mark: string, scenes: typeof SC
     }).join('\n');
   };
   drawScene();
-  // Still until clicked: a click (or tap) on the picture sets it moving, another lets it rest
-  // again. Visitors who ask for reduced motion always get the still picture.
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let sceneTimer: ReturnType<typeof setInterval> | undefined;
+  // Still unless clicked: each click (or tap) on the picture moves it on by exactly one step.
   canvas.addEventListener('click', () => {
-    if (sceneTimer) {
-      clearInterval(sceneTimer);
-      sceneTimer = undefined;
-      return;
-    }
-    if (still) return;
     sceneStep++;
     drawScene();
-    sceneTimer = setInterval(() => { if (!document.hidden) { sceneStep++; drawScene(); } }, 1200);
   });
   const placeScenery = () => { if (document.body && scenery.parentNode !== document.body) document.body.append(scenery); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', placeScenery);
