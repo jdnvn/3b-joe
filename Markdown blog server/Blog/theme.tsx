@@ -34,23 +34,49 @@ function client(ids: string[], fallback: string, mark: string) {
     const mode = localStorage.getItem(modeKey);
     if (mode === 'light' || mode === 'dark') root.dataset.mode = mode;
   } catch {}
-  const setMode = () => {
-    const dark = root.dataset.mode ? root.dataset.mode === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-    const mode = dark ? 'light' : 'dark';
-    root.dataset.mode = mode;
-    try { localStorage.setItem(modeKey, mode); } catch {}
+  // `mode` undefined means "follow the system" (nothing saved).
+  const applyMode = (mode: string | undefined) => {
+    if (mode) root.dataset.mode = mode;
+    else delete root.dataset.mode;
+    try { mode ? localStorage.setItem(modeKey, mode) : localStorage.removeItem(modeKey); } catch {}
   };
-  // The new look grows out of the clicked heart, heart-shaped, over the old one (see themes.css).
-  // Browsers without View Transitions, or visitors who ask for reduced motion, get an instant switch.
+  // The flip starts the moment the heart is pressed (see the picker handlers at the bottom), with
+  // nothing in between: the new look grows out of the clicked heart, heart-shaped, over the old
+  // one, already large on the first frame (see themes.css). Browsers without View Transitions, or
+  // visitors who ask for reduced motion, get an instant switch with no color fade.
+  // The latest flip is remembered for a moment so a double click can take it back (see `unflip`).
+  let flip: { prev: string | undefined; at: number; cancelled: boolean; button: Element; transition?: any } | undefined;
   const toggleMode = (from: Element): Promise<unknown> => {
+    const prev = root.dataset.mode;
+    const dark = prev ? prev === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    const next = dark ? 'light' : 'dark';
+    const current: NonNullable<typeof flip> = { prev, at: performance.now(), cancelled: false, button: from };
+    flip = current;
+    const update = () => { if (!current.cancelled) applyMode(next); };
     const doc = document as any;
-    if (!doc.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return Promise.resolve(setMode());
+    root.classList.add('mode-switch');
+    if (!doc.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      update();
+      // Keep the body's color fade off until the new colors have painted.
+      requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('mode-switch')));
+      return Promise.resolve();
+    }
     const box = from.getBoundingClientRect();
     root.style.setProperty('--vt-x', `${box.left + box.width / 2}px`);
     root.style.setProperty('--vt-y', `${box.top + box.height / 2}px`);
-    root.classList.add('mode-switch');
-    const transition = doc.startViewTransition(setMode);
-    return transition.finished.finally(() => root.classList.remove("mode-switch"));
+    const transition = doc.startViewTransition(update);
+    current.transition = transition;
+    return transition.finished.finally(() => { if (flip === current || !flip) root.classList.remove('mode-switch'); });
+  };
+  // A second press right after a flip is a double click, which changes the shape instead: put the
+  // mode back as it was and drop the reveal on the spot, so the page doesn't end up flipped.
+  const unflip = () => {
+    const last = flip;
+    flip = undefined;
+    if (!last) return;
+    last.cancelled = true;
+    applyMode(last.prev);
+    try { last.transition?.skipTransition(); } catch {}
   };
 
   // Easter egg: double-clicking the current heart cycles the picker's shape (which the light/dark
@@ -118,9 +144,8 @@ function client(ids: string[], fallback: string, mark: string) {
     try { localStorage.setItem(shapeKey, JSON.stringify({ shape, season })); } catch {}
     applyShape();
   };
-  // A click on the current heart waits a moment to see whether a second follows: a double click
-  // changes the shape instead of flipping light/dark.
-  let pendingFlip: ReturnType<typeof setTimeout> | undefined;
+  // How soon a second press on the current heart has to follow a flip to count as a double click.
+  const DOUBLE = 300;
 
   const sync = () => {
     const current = root.dataset.theme || fallback;
@@ -472,43 +497,68 @@ function client(ids: string[], fallback: string, mark: string) {
     else if (target) target.scrollIntoView();
   });
 
-  document.addEventListener('click', e => {
-    const target = e.target instanceof Element ? e.target : null;
-    const button = target?.closest<HTMLElement>('.theme-picker button');
-    if (!button) return close();
+  const choose = (button: HTMLElement) => {
     const theme = button.dataset.theme!;
     if (button.getAttribute('aria-pressed') === 'true') {
-      // Clicking the current heart flips light/dark. On touch screens the first tap opens the picker
-      // instead (there's no hover), and tapping the current heart again while it's open flips the mode.
+      // The current heart flips light/dark. On touch screens the first tap opens the picker instead
+      // (there's no hover), and tapping the current heart again while it's open flips the mode.
       const picker = button.closest('.theme-picker')!;
-      if (!matchMedia('(hover: hover)').matches && !picker.classList.contains('open')) picker.classList.add('open');
-      else if (pendingFlip) {
-        clearTimeout(pendingFlip);
-        pendingFlip = undefined;
+      if (!matchMedia('(hover: hover)').matches && !picker.classList.contains('open')) return void picker.classList.add('open');
+      // The second press of a double click: undo the flip the first one started, change the shape.
+      if (flip && performance.now() - flip.at < DOUBLE) {
+        unflip();
         cycleShape();
-      } else pendingFlip = setTimeout(() => {
-        pendingFlip = undefined;
-        // Keep the hearts out while the mode switches: the transition briefly takes hover away from
-        // the page, which would otherwise collapse them. With a mouse they close once it moves off
-        // the picker (hover can read stale right after a transition, so this watches real movement).
-        const held = !picker.classList.contains('open');
-        if (held) picker.classList.add('open');
-        toggleMode(button).catch(() => {}).then(() => {
-          if (!held || !matchMedia('(hover: hover)').matches) return;
-          const off = (ev: PointerEvent) => {
-            if (ev.target instanceof Node && picker.contains(ev.target)) return;
-            picker.classList.remove('open');
-            document.removeEventListener('pointermove', off);
-          };
-          document.addEventListener('pointermove', off, { passive: true });
-        });
-      }, 260);
+        return;
+      }
+      // Keep the hearts out while the mode switches: the transition briefly takes hover away from
+      // the page, which would otherwise collapse them. With a mouse they close once it moves off
+      // the picker (hover can read stale right after a transition, so this watches real movement).
+      const held = !picker.classList.contains('open');
+      if (held) picker.classList.add('open');
+      toggleMode(button).catch(() => {}).then(() => {
+        if (!held || !matchMedia('(hover: hover)').matches) return;
+        const off = (ev: PointerEvent) => {
+          if (ev.target instanceof Node && picker.contains(ev.target)) return;
+          picker.classList.remove('open');
+          document.removeEventListener('pointermove', off);
+        };
+        document.addEventListener('pointermove', off, { passive: true });
+      });
       return;
     }
     root.dataset.theme = theme;
     try { localStorage.setItem(key, theme); } catch {}
     close();
     sync();
+  };
+  // With a mouse or pen the picker acts on the press, together with its tick, rather than on
+  // release; the click that follows is then ignored. Touch (where a press may start a scroll) and
+  // the keyboard go through the click.
+  // While the reveal runs, the browser sends presses to the page rather than to the heart under
+  // them, so a press on the spot of a heart that was just flipped still counts as pressing it.
+  const heartAt = (e: MouseEvent) => {
+    const hit = e.target instanceof Element ? e.target.closest<HTMLElement>('.theme-picker button') : null;
+    if (hit || !flip || performance.now() - flip.at >= DOUBLE || !flip.button.isConnected) return hit;
+    const box = flip.button.getBoundingClientRect();
+    const inside = e.clientX >= box.left - 4 && e.clientX <= box.right + 4 && e.clientY >= box.top - 4 && e.clientY <= box.bottom + 4;
+    return inside ? flip.button as HTMLElement : null;
+  };
+  let pressed: HTMLElement | undefined;
+  document.addEventListener('pointerdown', e => {
+    pressed = undefined;
+    if (e.pointerType === 'touch' || e.button !== 0 || !matchMedia('(hover: hover)').matches) return;
+    const button = heartAt(e);
+    if (!button) return;
+    pressed = button;
+    choose(button);
+  });
+  document.addEventListener('click', e => {
+    const handled = pressed;
+    pressed = undefined;
+    const button = e.detail > 0 ? heartAt(e) : (e.target instanceof Element ? e.target.closest<HTMLElement>('.theme-picker button') : null);
+    if (!button) return handled ? undefined : close();
+    if (handled === button && e.detail > 0) return;
+    choose(button);
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
   document.addEventListener('DOMContentLoaded', sync);
