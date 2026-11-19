@@ -55,7 +55,7 @@ html.mode-switch body{transition:none}
    stars in --pop. On wide screens it sits fixed in the bottom-right corner, clear of the 720px page column;
    narrower screens show it after the page instead, right-aligned under the column. It fades in once. */
 .scenery{display:flex;justify-content:flex-end;max-width:720px;box-sizing:border-box;margin:-64px auto 0;padding:0 24px 32px;pointer-events:none;user-select:none;-webkit-user-select:none;animation:scenery-in 2.4s ease-out both}
-.scenery pre{margin:0;max-width:100%;overflow:hidden;font:11px/1.3 var(--mono);color:var(--accent)}
+.scenery pre{margin:0;max-width:100%;overflow:hidden;font:11px/1.3 var(--mono);color:var(--accent);pointer-events:auto;cursor:pointer}
 .scenery b{font-weight:inherit;color:var(--pop)}
 .scenery.settled{animation:none}
 @keyframes scenery-in{from{opacity:0;transform:translateY(6px)}}
