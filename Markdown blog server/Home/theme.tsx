@@ -1,4 +1,6 @@
 // Shared with the Home step: keep /Home/theme.tsx and /Blog/theme.tsx identical.
+import { SCENES } from './scenes';
+
 export const THEMES = [
   { id: 'moss', label: 'Moss' },
   { id: 'sand', label: 'Sand' },
@@ -15,8 +17,9 @@ export const CLIENT_ID = 'site-client';
 
 // Runs in the browser, inlined in <head> via clientTag. It applies the saved theme before first
 // paint, handles picker clicks by delegation (so it works for both server-rendered and React
-// markup), plays short synthesized click sounds, and moves between the site's pages in place.
-function client(ids: string[], fallback: string, mark: string) {
+// markup), plays short synthesized click sounds, moves between the site's pages in place, and
+// shows a little ASCII scene in the corner.
+function client(ids: string[], fallback: string, mark: string, scenes: typeof SCENES) {
   const root = document.documentElement;
   const key = 'theme';
   root.setAttribute('data-js', '');
@@ -319,6 +322,56 @@ function client(ids: string[], fallback: string, mark: string) {
     if (el && !e.repeat && (e.key === 'Enter' || (e.key === ' ' && el.tagName === 'BUTTON'))) tick(pitch(el), 0.5);
   });
 
+  // A little ASCII scene (see scenes.ts) in the bottom-right corner, chosen at random for each
+  // visit, never the same as the last visit's. It's added once the page has loaded and moved into
+  // each page swapped in below, so it stays put while moving around the site. It never moves on
+  // its own; each click on it shows the next frame, twinkles the stars and drifts the water lines
+  // a character sideways. It's decoration, so it's hidden from screen readers.
+  const sceneKey = 'scene';
+  let lastScene = '';
+  try { lastScene = localStorage.getItem(sceneKey) || ''; } catch {}
+  const fresh = scenes.filter(s => s.name !== lastScene);
+  const scene = fresh[Math.floor(Math.random() * fresh.length)] || scenes[0];
+  try { localStorage.setItem(sceneKey, scene.name); } catch {}
+  const scenery = document.createElement('div');
+  scenery.className = 'scenery';
+  scenery.dataset.scene = scene.name;
+  scenery.setAttribute('aria-hidden', 'true');
+  const canvas = document.createElement('pre');
+  scenery.append(canvas);
+  // The fade-in plays once; moving the element into a swapped-in page would otherwise restart it.
+  scenery.addEventListener('animationend', () => scenery.classList.add('settled'), { once: true });
+  // Every frame padded to the same width, so the right-anchored picture never shifts between frames.
+  const sceneLines = scene.frames.map(f => f.split('\n'));
+  const sceneWidth = Math.max(...sceneLines.flat().map(l => l.length));
+  const frames = sceneLines.map(lines => lines.map(l => l.padEnd(sceneWidth)));
+  const isWater = /^[~ ]*~[~ ]*$/;
+  const escapeArt = (text: string) => text.replace(/[&<>]/g, c => c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;');
+  let sceneStep = 0;
+  const drawScene = () => {
+    let waterLine = 0;
+    canvas.innerHTML = frames[sceneStep % frames.length].map(line => {
+      if (isWater.test(line.trimEnd())) {
+        const n = line.length;
+        const by = (((waterLine++ % 2 ? -sceneStep : sceneStep) % n) + n) % n;
+        return line.slice(n - by) + line.slice(0, n - by);
+      }
+      return escapeArt(line).replace(/\*/g, () => {
+        const r = sceneStep ? Math.random() : 1;
+        return `<b>${r < 0.1 ? '+' : r < 0.18 ? '.' : '*'}</b>`;
+      });
+    }).join('\n');
+  };
+  drawScene();
+  // Still unless clicked: each click (or tap) on the picture moves it on by exactly one step.
+  canvas.addEventListener('click', () => {
+    sceneStep++;
+    drawScene();
+  });
+  const placeScenery = () => { if (document.body && scenery.parentNode !== document.body) document.body.append(scenery); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', placeScenery);
+  else placeScenery();
+
   // Moving between pages. A link to another of the site's own pages fetches that page and swaps it
   // in instead of loading a new document, so this script, and with it the awake audio engine,
   // carries on: every click after the first of a visit sounds instantly, and nothing waits for a
@@ -455,6 +508,7 @@ function client(ids: string[], fallback: string, mark: string) {
       if (el.tagName === 'SCRIPT') scripts.push(el);
     }
     document.body.replaceWith(doc.body);
+    placeScenery();
     scripts.push(...Array.from(document.body.querySelectorAll('script')));
     const target = anchor(next);
     if (y !== undefined) scrollTo(0, y);
@@ -564,7 +618,7 @@ function client(ids: string[], fallback: string, mark: string) {
   document.addEventListener('DOMContentLoaded', sync);
 }
 
-const clientScript = `(${client.toString()})(${JSON.stringify(THEMES.map(t => t.id))},${JSON.stringify(DEFAULT)},${JSON.stringify(CLIENT_ID)})`
+const clientScript = `(${client.toString()})(${JSON.stringify(THEMES.map(t => t.id))},${JSON.stringify(DEFAULT)},${JSON.stringify(CLIENT_ID)},${JSON.stringify(SCENES).replaceAll('<', '\\u003c')})`
   .replaceAll('</script', '<\\/script');
 
 // The <head> script tag for every page of the site.
