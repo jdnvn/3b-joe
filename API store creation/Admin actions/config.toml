@@ -1,4 +1,4 @@
-color = "green"
+color = "sky"
 output = true
 route = "/store-admin-api"
 route_type = "api"
